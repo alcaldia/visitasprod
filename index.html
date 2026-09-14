@@ -135,7 +135,7 @@
     .btn-action:active{transform:scale(.9)}
     .btn-action.warn{border-color:#fde68a;background:var(--warn-light);color:var(--warn)}
     .btn-action.danger{border-color:#fca5a5;background:var(--danger-light);color:var(--danger)}
-    #detail-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:130px}
+    #detail-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:210px}
     .alert{background:var(--warn-light);border:1.5px solid #fcd34d;border-radius:var(--radius-sm);padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
     .alert i{color:var(--warn);margin-top:2px}
     .alert-title{font-size:13px;font-weight:700;color:#92400e}
@@ -421,15 +421,15 @@
     </div>
   </div>
 
-  <div class="bottom-actions">
-    <button id="btn-submit-pending" class="btn-pending" onclick="app.confirmSubmit(true)">
-      <i class="fas fa-clock"></i> PENDIENTE
-    </button>
-    <button id="btn-submit-final" class="btn-final" onclick="app.confirmSubmit(false)">
-      <i class="fas fa-check-circle"></i> FINALIZAR VISITA
-    </button>
-  </div>
-  <div class="bottom-actions" style="margin-top:8px">
+  <div class="bottom-actions" style="flex-direction:column;gap:8px">
+    <div style="display:flex;gap:10px;width:100%">
+      <button id="btn-submit-pending" class="btn-pending" onclick="app.confirmSubmit(true)">
+        <i class="fas fa-clock"></i> PENDIENTE
+      </button>
+      <button id="btn-submit-final" class="btn-final" onclick="app.confirmSubmit(false)">
+        <i class="fas fa-check-circle"></i> FINALIZAR VISITA
+      </button>
+    </div>
     <button id="btn-no-contactado" class="btn-pending" style="background:#fee2e2;color:#991b1b;width:100%"
             onclick="app.marcarNoContactado()">
       <i class="fas fa-user-slash"></i> NO SE PUDO CONTACTAR
