@@ -77,6 +77,47 @@
     .visit-tag{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:var(--bg);color:var(--muted)}
     .visit-tag.red{background:var(--danger-light);color:var(--danger)}
     .visit-tag.purple{background:#ede9fe;color:#6d28d9}
+    /* ── Semáforo de urgencia ── */
+    .visit-card-bar.urg-roja{background:#dc2626}
+    .visit-card-bar.urg-naranja{background:#f59e0b}
+    .visit-card-bar.urg-verde{background:#16a34a}
+    .visit-card.atrasada{border:2px solid #fca5a5;background:#fff5f5}
+    .urg-badge{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:4px}
+    .urg-badge.roja{background:#fee2e2;color:#b91c1c}
+    .urg-badge.naranja{background:#fef3c7;color:#b45309}
+    .urg-badge.verde{background:#dcfce7;color:#15803d}
+    /* ── Resumen de urgencias ── */
+    .resumen-urg{display:flex;gap:8px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border)}
+    .resumen-item{flex:1;text-align:center;border-radius:10px;padding:8px 4px}
+    .resumen-item.roja{background:#fee2e2}
+    .resumen-item.naranja{background:#fef3c7}
+    .resumen-item.verde{background:#dcfce7}
+    .resumen-num{font-size:20px;font-weight:800;line-height:1}
+    .resumen-item.roja .resumen-num{color:#b91c1c}
+    .resumen-item.naranja .resumen-num{color:#b45309}
+    .resumen-item.verde .resumen-num{color:#15803d}
+    .resumen-lbl{font-size:10px;font-weight:700;color:var(--muted);margin-top:3px}
+    .resumen-urg.hidden{display:none}
+    /* ── Pantalla Mis Estadísticas ── */
+    .stats-header{background:linear-gradient(135deg,#1e40af,#16a34a);padding:20px 16px;color:#fff}
+    .stats-title{font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
+    .stats-sub{font-size:13px;opacity:.85;margin-top:4px}
+    .stats-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+    .stat-num{font-size:34px;font-weight:800;line-height:1}
+    .stat-lbl{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px}
+    .stat-card.azul .stat-num{color:#1e40af}
+    .stat-card.verde .stat-num{color:#16a34a}
+    .stat-card.naranja .stat-num{color:#d97706}
+    .stat-card.morado .stat-num{color:#7c3aed}
+    .stats-section-title{font-size:14px;font-weight:800;color:var(--text);margin:4px 0}
+    .stat-row{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+    .stat-row-lbl{font-size:13px;color:var(--muted);font-weight:600}
+    .stat-row-val{font-size:18px;font-weight:800;color:var(--text)}
+    .stat-bar-wrap{background:var(--bg);border-radius:8px;height:10px;overflow:hidden;margin-top:6px}
+    .stat-bar-fill{height:100%;border-radius:8px}
+    .stats-loading{text-align:center;padding:40px;color:var(--muted)}
     .visit-arrow{color:var(--border);font-size:16px;flex-shrink:0;margin-top:4px}
     .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:40px}
     .empty-icon{font-size:48px;margin-bottom:16px;opacity:.4}
@@ -249,6 +290,7 @@
         </div>
       </div>
       <div id="online-pill" class="on"><i class="fas fa-circle" style="font-size:7px"></i> EN LÍNEA</div>
+      <button class="btn-logout" onclick="app.abrirEstadisticas()" style="background:#1e40af" title="Mis estadísticas"><i class="fas fa-chart-simple"></i></button>
       <button class="btn-logout" onclick="app.logout()"><i class="fas fa-power-off"></i></button>
     </div>
     <div id="offline-banner" class="offline-banner hidden">
@@ -267,6 +309,11 @@
     <i class="fas fa-cloud-upload-alt"></i>
     <span id="queue-text">Hay visitas pendientes de sincronizar</span>
     <button onclick="app.syncOfflineQueue()" style="background:#7c3aed;color:white;border:none;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;margin-left:auto">SUBIR</button>
+  </div>
+  <div id="resumen-urg" class="resumen-urg hidden">
+    <div class="resumen-item roja"><div class="resumen-num" id="res-roja">0</div><div class="resumen-lbl">🔴 Atrasadas</div></div>
+    <div class="resumen-item naranja"><div class="resumen-num" id="res-naranja">0</div><div class="resumen-lbl">🟠 Urgentes</div></div>
+    <div class="resumen-item verde"><div class="resumen-num" id="res-verde">0</div><div class="resumen-lbl">🟢 A tiempo</div></div>
   </div>
   <div id="visit-list" class="fade-in">
     <div class="loading-state">
@@ -382,6 +429,24 @@
       <i class="fas fa-check-circle"></i> FINALIZAR VISITA
     </button>
   </div>
+  <div class="bottom-actions" style="margin-top:8px">
+    <button id="btn-no-contactado" class="btn-pending" style="background:#fee2e2;color:#991b1b;width:100%"
+            onclick="app.marcarNoContactado()">
+      <i class="fas fa-user-slash"></i> NO SE PUDO CONTACTAR
+    </button>
+  </div>
+</div>
+
+<!-- MIS ESTADÍSTICAS -->
+<div id="screen-stats" class="screen hidden fade-in">
+  <div class="stats-header">
+    <button class="btn-back" onclick="ui.show('screen-home')" style="background:rgba(255,255,255,.2);color:#fff;margin-bottom:12px"><i class="fas fa-chevron-left"></i></button>
+    <div class="stats-title"><i class="fas fa-chart-simple"></i> Mis Estadísticas</div>
+    <div class="stats-sub" id="stats-nombre">—</div>
+  </div>
+  <div class="stats-body" id="stats-body">
+    <div class="stats-loading"><div class="spinner"></div><div style="margin-top:10px">Calculando tus estadísticas...</div></div>
+  </div>
 </div>
 
 <script type="module">
@@ -463,6 +528,21 @@ async function updateRadicado(id, updates) {
     body: JSON.stringify(cols),
     headers: { "Prefer": "return=minimal" }
   });
+}
+
+// ══ WHATSAPP — aviso al ciudadano cuando no se pudo contactar ══
+function abrirWhatsAppNoContacto(telefono, nombre, radicado) {
+  let tel = (telefono || '').toString().replace(/[^0-9]/g, '');
+  if (!tel) {
+    ui.toast('Sin teléfono registrado — avise manualmente.', 'warn', 3500);
+    return;
+  }
+  if (tel.length === 10 && tel.startsWith('3')) tel = '57' + tel;  // Colombia
+  const msg = `Buen día ${nombre || 'ciudadano(a)'}. La Alcaldía de Caucasia intentó realizar la visita ` +
+    `a su predio (radicado ${radicado}) pero NO fue posible contactarlo(a). ` +
+    `Por favor comuníquese al (604) 814-9140 Ext. 118 para reprogramar su visita. Gracias.`;
+  const url = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
 }
 
 // ══ CLOUDINARY — reemplaza Firebase Storage ════════════════
@@ -653,6 +733,96 @@ window.app = {
 
   logout: () => { if (!confirm('¿Cerrar sesión?')) return; localStorage.removeItem('caucasia_user_v4'); location.reload(); },
 
+  abrirEstadisticas: async () => {
+    ui.show('screen-stats');
+    $('stats-nombre').textContent = currentUser.name || currentUser.username;
+    const body = $('stats-body');
+    body.innerHTML = '<div class="stats-loading"><div class="spinner"></div><div style="margin-top:10px">Calculando tus estadísticas...</div></div>';
+    try {
+      const u = currentUser.username;
+      // Traer visitas realizadas (y estados posteriores) + pendientes + asignadas
+      const [realizadas, enElab, pendFirma, resueltos, entregados, asignadas, seguimiento] = await Promise.all([
+        queryRadicados(u, "VISITA_REALIZADA"),
+        queryRadicados(u, "EN_ELABORACION"),
+        queryRadicados(u, "PENDIENTE_FIRMA"),
+        queryRadicados(u, "RESUELTO"),
+        queryRadicados(u, "ENTREGADO"),
+        queryRadicados(u, "EN_VISITA"),
+        queryRadicados(u, "PENDIENTE_DOC"),
+      ]);
+      // Todas las que el visitador YA visitó (realizada o más adelante en el flujo)
+      const hechas = [...realizadas, ...enElab, ...pendFirma, ...resueltos, ...entregados];
+      const pendientes = [...asignadas, ...seguimiento];
+
+      // Contar por período usando fecha_visita_real
+      const ahora = new Date();
+      const hoy0 = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+      const inicioSemana = new Date(hoy0); inicioSemana.setDate(hoy0.getDate() - hoy0.getDay());
+      const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
+      let cHoy = 0, cSemana = 0, cMes = 0;
+      const diasConVisita = new Set();
+      hechas.forEach(v => {
+        const f = v.fecha_visita_real ? new Date(v.fecha_visita_real) : null;
+        if (!f) return;
+        if (f >= hoy0) cHoy++;
+        if (f >= inicioSemana) cSemana++;
+        if (f >= inicioMes) cMes++;
+        diasConVisita.add(f.toISOString().slice(0,10));
+      });
+      const totalHechas = hechas.length;
+      const totalPend = pendientes.length;
+      const promedioDia = diasConVisita.size ? (cMes / diasConVisita.size) : 0;
+      // Tasa de completadas
+      const totalTodo = totalHechas + totalPend;
+      const tasa = totalTodo ? Math.round((totalHechas / totalTodo) * 100) : 0;
+
+      body.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card azul"><div class="stat-num">${cHoy}</div><div class="stat-lbl">📅 Hoy</div></div>
+          <div class="stat-card verde"><div class="stat-num">${cSemana}</div><div class="stat-lbl">📆 Esta semana</div></div>
+          <div class="stat-card naranja"><div class="stat-num">${cMes}</div><div class="stat-lbl">🗓️ Este mes</div></div>
+          <div class="stat-card morado"><div class="stat-num">${totalHechas}</div><div class="stat-lbl">✅ Total realizadas</div></div>
+        </div>
+
+        <div>
+          <div class="stats-section-title">Estado de tus visitas</div>
+          <div class="stat-row">
+            <span class="stat-row-lbl">✅ Completadas</span>
+            <span class="stat-row-val" style="color:#16a34a">${totalHechas}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-row-lbl">⏳ Pendientes por hacer</span>
+            <span class="stat-row-val" style="color:#d97706">${totalPend}</span>
+          </div>
+          <div class="stat-row" style="display:block">
+            <div style="display:flex;justify-content:space-between">
+              <span class="stat-row-lbl">Progreso de completadas</span>
+              <span class="stat-row-val" style="font-size:15px">${tasa}%</span>
+            </div>
+            <div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:${tasa}%;background:linear-gradient(90deg,#1e40af,#16a34a)"></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="stats-section-title">Tu rendimiento</div>
+          <div class="stat-row">
+            <span class="stat-row-lbl">📊 Promedio de visitas por día (este mes)</span>
+            <span class="stat-row-val">${promedioDia.toFixed(1)}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-row-lbl">🗓️ Días con actividad este mes</span>
+            <span class="stat-row-val">${diasConVisita.size}</span>
+          </div>
+        </div>
+
+        <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:8px">
+          Las estadísticas cuentan las visitas que has realizado, según su fecha.
+        </div>`;
+    } catch (e) {
+      body.innerHTML = '<div class="stats-loading">No se pudieron cargar las estadísticas.<br>Revisa tu conexión e intenta de nuevo.</div>';
+    }
+  },
+
   switchTab: tab => {
     currentTab = tab;
     ['asignadas','pendientes'].forEach(t => $(`tab-${t}`).classList.toggle('active', t === tab));
@@ -816,6 +986,38 @@ window.app = {
     );
   },
 
+  marcarNoContactado: () => {
+    if (!currentVisit) return;
+    const nombre = currentVisit.remitente || 'ciudadano(a)';
+    const radicado = currentVisit.numero_radicado || '';
+    ui.showConfirm(
+      '<i class="fas fa-user-slash" style="color:#dc2626"></i> No se pudo contactar',
+      `<div class="confirm-row"><span class="confirm-label">Radicado</span><span class="confirm-value">${radicado}</span></div>
+       <div class="confirm-row"><span class="confirm-label">Solicitante</span><span class="confirm-value">${nombre}</span></div>
+       <div style="margin-top:10px;font-size:13px;color:#64748b">Se registrará que no fue posible la visita y se abrirá WhatsApp para avisar al ciudadano.</div>`,
+      async () => {
+        try {
+          const gps = currentGPS || currentVisit.gps_visita || null;
+          await updateRadicado(currentVisit.id, {
+            estado_visita: 'No contactado',
+            estado: 'EN_VISITA',
+            gps_visita: gps,
+            fecha_visita_real: new Date().toISOString(),
+            tecnico_responsable: currentUser.name || currentUser.username,
+            notas_visita: 'NO CONTACTADO: no fue posible realizar la visita.'
+          });
+          ui.toast('Registrado como "No contactado".', 'ok', 2500);
+          // Abrir WhatsApp con el aviso al ciudadano
+          abrirWhatsAppNoContacto(currentVisit.telefono, nombre, radicado);
+          setTimeout(() => app.initHome(), 1600);
+        } catch (e) {
+          console.error(e);
+          ui.toast('Error al registrar. Intente de nuevo.', 'err', 3000);
+        }
+      }, 'warn', 'Sí, no se pudo contactar'
+    );
+  },
+
   submitReport: async isPartial => {
     const recibidoPor = $('txt-recibido').value.trim();
     const obs         = $('txt-observaciones').value.trim();
@@ -975,31 +1177,70 @@ window.app = {
   }
 };
 
+function calcularUrgencia(d) {
+  // Días desde que se asignó la visita
+  const fa = d.fecha_asignacion_visita;
+  if (!fa) return { nivel: 'verde', dias: 0, texto: 'Recién asignada' };
+  const diff = Math.floor((Date.now() - new Date(fa).getTime()) / 86400000);
+  const dias = diff < 0 ? 0 : diff;
+  let nivel, texto;
+  if (dias >= 8)      { nivel = 'roja';    texto = `Asignada hace ${dias} días · ATRASADA`; }
+  else if (dias >= 3) { nivel = 'naranja'; texto = `Asignada hace ${dias} días`; }
+  else                { nivel = 'verde';   texto = dias === 0 ? 'Asignada hoy' : `Asignada hace ${dias} día${dias>1?'s':''}`; }
+  return { nivel, dias, texto };
+}
+
 function renderVisits(visits, fromCache) {
   const container = $('visit-list');
+  const resumen = $('resumen-urg');
   container.innerHTML = '';
   if (!visits.length) {
+    if (resumen) resumen.classList.add('hidden');
     const msgs = { asignadas: ['No tienes nuevas visitas asignadas','Las visitas nuevas aparecerán aquí'], pendientes: ['Sin visitas en seguimiento','Las visitas con documentos pendientes aparecerán aquí'] };
     container.innerHTML = `<div class="empty-state"><div class="empty-icon">${currentTab === 'asignadas' ? '🏠' : '📋'}</div><div class="empty-title">${msgs[currentTab][0]}</div><div class="empty-sub">${msgs[currentTab][1]}</div></div>`;
     return;
   }
-  visits.forEach(d => {
+
+  // Calcular urgencia y ORDENAR: más atrasadas primero (mayor cantidad de días arriba)
+  const conUrg = visits.map(d => ({ d, urg: calcularUrgencia(d) }));
+  conUrg.sort((a, b) => b.urg.dias - a.urg.dias);
+
+  // Resumen (solo en la pestaña de asignadas, que son las que se hacen)
+  const cuenta = { roja: 0, naranja: 0, verde: 0 };
+  conUrg.forEach(x => cuenta[x.urg.nivel]++);
+  if (resumen && currentTab === 'asignadas') {
+    $('res-roja').textContent = cuenta.roja;
+    $('res-naranja').textContent = cuenta.naranja;
+    $('res-verde').textContent = cuenta.verde;
+    resumen.classList.remove('hidden');
+  } else if (resumen) {
+    resumen.classList.add('hidden');
+  }
+
+  conUrg.forEach(({ d, urg }) => {
     const card    = document.createElement('div');
-    card.className = 'visit-card fade-in';
+    card.className = 'visit-card fade-in' + (urg.nivel === 'roja' && currentTab === 'asignadas' ? ' atrasada' : '');
     card.onclick   = () => app.openDetail(d.id, d);
     const isPend   = currentTab === 'pendientes';
-    const barCls   = fromCache ? 'offline' : (isPend ? 'pend' : 'new');
+    // El color de la barra: por urgencia en asignadas, por estado en pendientes/cache
+    let barCls;
+    if (fromCache) barCls = 'offline';
+    else if (isPend) barCls = 'pend';
+    else barCls = 'urg-' + urg.nivel;
     const radCls   = fromCache ? 'offline' : (isPend ? 'pend' : 'new');
     const intentosBadge = d.intentos_contacto?.length ? `<span class="visit-tag red"><i class="fas fa-history"></i> ${d.intentos_contacto.length} intento(s)</span>` : '';
     const cedTag  = d.cedula ? `<span class="visit-tag">CC: ${d.cedula}</span>` : '';
     const offTag  = fromCache ? '<span class="visit-tag purple"><i class="fas fa-database"></i> Cache local</span>' : '';
+    // Badge de urgencia (solo en asignadas, no en cache)
+    const emoji = { roja: '🔴', naranja: '🟠', verde: '🟢' }[urg.nivel];
+    const urgBadge = (!fromCache && !isPend) ? `<span class="urg-badge ${urg.nivel}">${emoji} ${urg.texto}</span>` : '';
     card.innerHTML = `
       <div class="visit-card-bar ${barCls}"></div>
       <div class="visit-card-content">
         <div class="visit-rad ${radCls}">Rad # ${d.numero_radicado}</div>
         <div class="visit-name">${d.remitente || '—'}</div>
         <div class="visit-addr"><i class="fas fa-map-marker-alt" style="margin-right:4px;color:var(--danger)"></i>${d.direccion || '—'}</div>
-        <div class="visit-meta">${cedTag}${intentosBadge}${offTag}</div>
+        <div class="visit-meta">${urgBadge}${cedTag}${intentosBadge}${offTag}</div>
       </div>
       <i class="fas fa-chevron-right visit-arrow"></i>`;
     container.appendChild(card);
