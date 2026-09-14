@@ -870,6 +870,10 @@ window.app = {
     currentVisit = { id, ...data };
     photosBuffer = {};
     currentGPS   = null;
+    // Restaurar los botones a su estado normal (por si quedaron con spinner/deshabilitados)
+    const _btnP = $('btn-submit-pending'), _btnF = $('btn-submit-final');
+    if (_btnP) { _btnP.disabled = false; _btnP.innerHTML = '<i class="fas fa-clock"></i> PENDIENTE'; }
+    if (_btnF) { _btnF.disabled = false; _btnF.innerHTML = '<i class="fas fa-check-circle"></i> FINALIZAR VISITA'; }
     $('det-radicado').textContent  = data.numero_radicado || '—';
     $('det-nombre').textContent    = data.remitente || '—';
     $('det-direccion').textContent = data.direccion || '—';
@@ -970,45 +974,90 @@ window.app = {
     if (isPartial && !obs) return ui.toast('⚠️ Para dejar pendiente, escriba una observación.', 'warn');
     const photoCount = Object.keys(photosBuffer).length;
     const totalKB    = Object.values(photosBuffer).reduce((s,p) => s+p.sizeKB, 0);
-    const gpsText    = currentGPS ? `${currentGPS.lat.toFixed(5)}, ${currentGPS.lng.toFixed(5)}` : 'No disponible';
-    const bodyHtml = `
-      <div class="confirm-row"><span class="confirm-label">Radicado</span><span class="confirm-value">${currentVisit.numero_radicado}</span></div>
-      <div class="confirm-row"><span class="confirm-label">Solicitante</span><span class="confirm-value">${currentVisit.remitente || '—'}</span></div>
-      <div class="confirm-row"><span class="confirm-label">Fotos</span><span class="confirm-value ${photoCount >= 3 ? 'ok':'warn'}">${photoCount} foto(s) · ${totalKB} KB</span></div>
-      <div class="confirm-row"><span class="confirm-label">Recibe</span><span class="confirm-value">${recibidoPor || 'Pendiente'}</span></div>
-      <div class="confirm-row"><span class="confirm-label">GPS</span><span class="confirm-value" style="font-size:11px">${gpsText}</span></div>
-      ${obs ? `<div class="confirm-row"><span class="confirm-label">Observación</span><span class="confirm-value" style="font-size:12px">${obs}</span></div>` : ''}`;
-    ui.showConfirm(
-      isPartial ? '<i class="fas fa-clock" style="color:var(--warn)"></i> Dejar en Seguimiento'
-                : '<i class="fas fa-check-circle" style="color:var(--ok)"></i> Finalizar Visita',
-      bodyHtml, () => app.submitReport(isPartial), isPartial ? 'warn' : 'ok',
-      isPartial ? 'Guardar como pendiente' : 'Sí, finalizar'
-    );
+    const hayGPS     = !!currentGPS;
+    const gpsText    = hayGPS ? `${currentGPS.lat.toFixed(5)}, ${currentGPS.lng.toFixed(5)}` : 'No disponible';
+
+    // Función que muestra la confirmación final
+    const mostrarConfirmacion = () => {
+      const bodyHtml = `
+        <div class="confirm-row"><span class="confirm-label">Radicado</span><span class="confirm-value">${currentVisit.numero_radicado}</span></div>
+        <div class="confirm-row"><span class="confirm-label">Solicitante</span><span class="confirm-value">${currentVisit.remitente || '—'}</span></div>
+        <div class="confirm-row"><span class="confirm-label">Fotos</span><span class="confirm-value ${photoCount >= 1 ? 'ok':'warn'}">${photoCount} foto(s) · ${totalKB} KB</span></div>
+        <div class="confirm-row"><span class="confirm-label">Recibe</span><span class="confirm-value">${recibidoPor || 'Pendiente'}</span></div>
+        <div class="confirm-row"><span class="confirm-label">GPS</span><span class="confirm-value ${hayGPS ? '' : 'warn'}" style="font-size:11px">${gpsText}</span></div>
+        ${obs ? `<div class="confirm-row"><span class="confirm-label">Observación</span><span class="confirm-value" style="font-size:12px">${obs}</span></div>` : ''}`;
+      ui.showConfirm(
+        isPartial ? '<i class="fas fa-clock" style="color:var(--warn)"></i> Dejar en Seguimiento'
+                  : '<i class="fas fa-check-circle" style="color:var(--ok)"></i> Finalizar Visita',
+        bodyHtml, () => app.submitReport(isPartial), isPartial ? 'warn' : 'ok',
+        isPartial ? 'Guardar como pendiente' : 'Sí, finalizar'
+      );
+    };
+
+    // Falla #3: si se va a FINALIZAR sin GPS, advertir primero
+    if (!isPartial && !hayGPS) {
+      ui.showConfirm(
+        '<i class="fas fa-map-marker-alt" style="color:var(--warn)"></i> Sin ubicación GPS',
+        `<div style="font-size:13px;color:#64748b">No se pudo capturar la ubicación GPS de esta visita. 
+         El GPS es la prueba de que estuvo en el predio.<br><br>
+         ¿Desea finalizar de todos modos?</div>`,
+        () => mostrarConfirmacion(), 'warn', 'Finalizar sin GPS'
+      );
+      return;
+    }
+    mostrarConfirmacion();
   },
 
   marcarNoContactado: () => {
     if (!currentVisit) return;
     const nombre = currentVisit.remitente || 'ciudadano(a)';
     const radicado = currentVisit.numero_radicado || '';
+    // Contar intentos actuales y calcular el nuevo
+    const intentosPrevios = Array.isArray(currentVisit.intentos_contacto)
+      ? currentVisit.intentos_contacto : [];
+    const numIntento = intentosPrevios.length + 1;
+    const esUltimo = numIntento >= 3;
+    const tel = (currentVisit.telefono || '').toString().trim();
+
+    const avisoFinal = esUltimo
+      ? `<div style="margin-top:10px;font-size:13px;color:#b91c1c;font-weight:700">⚠️ Este es el intento ${numIntento}/3. La visita se marcará como INCOMPLETA y saldrá de su lista de pendientes.</div>`
+      : `<div style="margin-top:10px;font-size:13px;color:#64748b">Se registrará el intento ${numIntento}/3.${tel ? ' Se abrirá WhatsApp para avisar al ciudadano.' : ''}</div>`;
+
     ui.showConfirm(
       '<i class="fas fa-user-slash" style="color:#dc2626"></i> No se pudo contactar',
       `<div class="confirm-row"><span class="confirm-label">Radicado</span><span class="confirm-value">${radicado}</span></div>
        <div class="confirm-row"><span class="confirm-label">Solicitante</span><span class="confirm-value">${nombre}</span></div>
-       <div style="margin-top:10px;font-size:13px;color:#64748b">Se registrará que no fue posible la visita y se abrirá WhatsApp para avisar al ciudadano.</div>`,
+       <div class="confirm-row"><span class="confirm-label">Intento</span><span class="confirm-value">${numIntento} de 3</span></div>
+       ${avisoFinal}`,
       async () => {
         try {
           const gps = currentGPS || currentVisit.gps_visita || null;
+          // Registrar el nuevo intento en el historial
+          const nuevoIntento = {
+            fecha: new Date().toISOString(),
+            tecnico: currentUser.name || currentUser.username,
+            gps: gps
+          };
+          const intentosActualizados = [...intentosPrevios, nuevoIntento];
           await updateRadicado(currentVisit.id, {
             estado_visita: 'No contactado',
-            estado: 'EN_VISITA',
+            // Tras 3 intentos → INCOMPLETO (sale de la lista); si no, sigue EN_VISITA
+            estado: esUltimo ? 'INCOMPLETO' : 'EN_VISITA',
             gps_visita: gps,
             fecha_visita_real: new Date().toISOString(),
             tecnico_responsable: currentUser.name || currentUser.username,
-            notas_visita: 'NO CONTACTADO: no fue posible realizar la visita.'
+            intentos_contacto: intentosActualizados,
+            notas_visita: esUltimo
+              ? `NO CONTACTADO tras 3 intentos. Visita marcada como incompleta.`
+              : `NO CONTACTADO (intento ${numIntento}/3): no fue posible realizar la visita.`
           });
-          ui.toast('Registrado como "No contactado".', 'ok', 2500);
-          // Abrir WhatsApp con el aviso al ciudadano
-          abrirWhatsAppNoContacto(currentVisit.telefono, nombre, radicado);
+          ui.toast(esUltimo
+            ? 'Marcada como INCOMPLETA tras 3 intentos.'
+            : `Intento ${numIntento}/3 registrado.`, 'ok', 2500);
+          // Abrir WhatsApp SOLO si hay teléfono registrado
+          if (tel) {
+            abrirWhatsAppNoContacto(tel, nombre, radicado);
+          }
           setTimeout(() => app.initHome(), 1600);
         } catch (e) {
           console.error(e);
