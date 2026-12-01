@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CauDi Móvil — Caucasia Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --brand:#1e40af; --brand-light:#dbeafe; --brand-mid:#3b82f6;
+      --ok:#059669; --ok-light:#d1fae5;
+      --warn:#d97706; --warn-light:#fef3c7;
+      --danger:#dc2626; --danger-light:#fee2e2;
+      --bg:#f1f5f9; --text:#0f172a; --muted:#64748b; --border:#e2e8f0;
+      --radius:16px; --radius-sm:10px;
+      --shadow:0 2px 16px rgba(0,0,0,0.08);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;font-size:15px}
+    .screen{position:absolute;inset:0;display:flex;flex-direction:column}
+    .screen.hidden{display:none}
+
+    #toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%) translateY(16px);background:#1e293b;color:white;padding:11px 20px;border-radius:50px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;z-index:9999;max-width:88vw;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+    #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    #toast.ok{background:var(--ok)}#toast.warn{background:var(--warn)}#toast.err{background:var(--danger)}
+
+    #online-pill{padding:4px 10px;border-radius:50px;font-size:11px;font-weight:700;transition:all .4s;display:flex;align-items:center;gap:5px;flex-shrink:0}
+    #online-pill.on{background:var(--ok-light);color:var(--ok)}
+    #online-pill.off{background:var(--danger-light);color:var(--danger)}
+
+    #screen-login{background:linear-gradient(135deg, #0f172a 0%, #1e40af 50%, #16a34a 100%);justify-content:center;align-items:center;padding:24px}
+    .login-card{background:white;border-radius:24px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 24px 64px rgba(0,0,0,.35)}
+    .login-logo{width:72px;height:72px;background:var(--brand-light);border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;color:var(--brand)}
+    .login-title{font-size:22px;font-weight:800;text-align:center}
+    .login-sub{font-size:13px;color:var(--muted);text-align:center;margin-top:4px;margin-bottom:28px}
+    .input-wrap{position:relative;margin-bottom:14px}
+    .input-wrap i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
+    .input-wrap input{width:100%;padding:14px 14px 14px 42px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:15px;font-weight:600;color:var(--text);background:#f8fafc;outline:none;transition:all .2s}
+    .input-wrap input:focus{border-color:var(--brand-mid);background:white;box-shadow:0 0 0 3px var(--brand-light)}
+    .btn-primary{width:100%;padding:15px;border:none;border-radius:var(--radius-sm);background:var(--brand);color:white;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+    .btn-primary:active{transform:scale(.98)}
+    .btn-primary:disabled{opacity:.6}
+
+    .home-header{background:white;padding:16px 20px 0;border-radius:0 0 24px 24px;z-index:10;box-shadow:0 1px 0 var(--border)}
+    .home-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .user-info{display:flex;align-items:center;gap:12px}
+    .user-avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:white;flex-shrink:0}
+    .user-greeting{font-size:12px;color:var(--muted);font-weight:600}
+    .user-name{font-size:18px;font-weight:800}
+    .btn-logout{width:38px;height:38px;border-radius:50%;border:none;background:var(--danger-light);color:var(--danger);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center}
+    .offline-banner{background:var(--warn-light);border:1.5px solid #fcd34d;border-radius:10px;padding:8px 14px;font-size:12px;font-weight:700;color:#92400e;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+    .offline-banner.hidden{display:none}
+    .tabs{display:flex;border-top:1px solid var(--border);margin-top:2px}
+    .tab{flex:1;padding:12px 8px;border:none;background:none;font-family:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s}
+    .tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+    .badge{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;background:#e2e8f0;color:var(--muted);transition:all .2s}
+    .tab.active .badge{background:var(--brand-light);color:var(--brand)}
+
+    #visit-list{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;padding-bottom:24px}
+    .visit-card{background:white;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border:1.5px solid var(--border);cursor:pointer;transition:all .15s;display:flex;align-items:flex-start;gap:14px}
+    .visit-card:active{transform:scale(.98);box-shadow:none}
+    .visit-card-bar{width:4px;border-radius:4px;align-self:stretch;flex-shrink:0;min-height:48px}
+    .visit-card-bar.new{background:var(--brand)}
+    .visit-card-bar.pend{background:var(--warn)}
+    .visit-card-bar.offline{background:#8b5cf6}
+    .visit-card-content{flex:1;min-width:0}
+    .visit-rad{font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+    .visit-rad.new{color:var(--brand)}
+    .visit-rad.pend{color:var(--warn)}
+    .visit-rad.offline{color:#7c3aed}
+    .visit-name{font-size:15px;font-weight:700;color:var(--text);line-height:1.3;word-break:break-word;white-space:normal}
+    .visit-addr{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.3;word-break:break-word;white-space:normal}
+    .visit-meta{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+    .visit-tag{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:var(--bg);color:var(--muted)}
+    .visit-tag.red{background:var(--danger-light);color:var(--danger)}
+    .visit-tag.purple{background:#ede9fe;color:#6d28d9}
+    /* ── Semáforo de urgencia ── */
+    .visit-card-bar.urg-roja{background:#dc2626}
+    .visit-card-bar.urg-naranja{background:#f59e0b}
+    .visit-card-bar.urg-verde{background:#16a34a}
+    .visit-card.atrasada{border:2px solid #fca5a5;background:#fff5f5}
+    .urg-badge{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:4px}
+    .urg-badge.roja{background:#fee2e2;color:#b91c1c}
+    .urg-badge.naranja{background:#fef3c7;color:#b45309}
+    .urg-badge.verde{background:#dcfce7;color:#15803d}
+    /* ── Resumen de urgencias ── */
+    .resumen-urg{display:flex;gap:8px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border)}
+    .resumen-item{flex:1;text-align:center;border-radius:10px;padding:8px 4px}
+    .resumen-item.roja{background:#fee2e2}
+    .resumen-item.naranja{background:#fef3c7}
+    .resumen-item.verde{background:#dcfce7}
+    .resumen-num{font-size:20px;font-weight:800;line-height:1}
+    .resumen-item.roja .resumen-num{color:#b91c1c}
+    .resumen-item.naranja .resumen-num{color:#b45309}
+    .resumen-item.verde .resumen-num{color:#15803d}
+    .resumen-lbl{font-size:10px;font-weight:700;color:var(--muted);margin-top:3px}
+    .resumen-urg.hidden{display:none}
+    /* ── Pantalla Mis Estadísticas ── */
+    .stats-header{background:linear-gradient(135deg,#1e40af,#16a34a);padding:20px 16px;color:#fff}
+    .stats-title{font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
+    .stats-sub{font-size:13px;opacity:.85;margin-top:4px}
+    .stats-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+    .stat-num{font-size:34px;font-weight:800;line-height:1}
+    .stat-lbl{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px}
+    .stat-card.azul .stat-num{color:#1e40af}
+    .stat-card.verde .stat-num{color:#16a34a}
+    .stat-card.naranja .stat-num{color:#d97706}
+    .stat-card.morado .stat-num{color:#7c3aed}
+    .stats-section-title{font-size:14px;font-weight:800;color:var(--text);margin:4px 0}
+    .stat-row{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+    .stat-row-lbl{font-size:13px;color:var(--muted);font-weight:600}
+    .stat-row-val{font-size:18px;font-weight:800;color:var(--text)}
+    .stat-bar-wrap{background:var(--bg);border-radius:8px;height:10px;overflow:hidden;margin-top:6px}
+    .stat-bar-fill{height:100%;border-radius:8px}
+    .stats-loading{text-align:center;padding:40px;color:var(--muted)}
+    .visit-arrow{color:var(--border);font-size:16px;flex-shrink:0;margin-top:4px}
+    .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:40px}
+    .empty-icon{font-size:48px;margin-bottom:16px;opacity:.4}
+    .empty-title{font-size:18px;font-weight:700;color:var(--text);margin-bottom:6px}
+    .empty-sub{font-size:14px}
+    .loading-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;flex:1;color:var(--muted)}
+
+    .detail-header{background:white;padding:16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);z-index:10;flex-shrink:0}
+    .btn-back{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--border);background:white;color:var(--text);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+    .detail-rad{text-align:center}
+    .detail-rad-label{font-size:10px;font-weight:800;color:var(--brand);letter-spacing:1px;text-transform:uppercase}
+    .detail-rad-num{font-size:18px;font-weight:800;font-family:'DM Mono',monospace}
+    .header-actions{display:flex;gap:8px}
+    .btn-action{width:38px;height:38px;border-radius:50%;border:1.5px solid;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .btn-action:active{transform:scale(.9)}
+    .btn-action.warn{border-color:#fde68a;background:var(--warn-light);color:var(--warn)}
+    .btn-action.danger{border-color:#fca5a5;background:var(--danger-light);color:var(--danger)}
+    #detail-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:210px}
+    .alert{background:var(--warn-light);border:1.5px solid #fcd34d;border-radius:var(--radius-sm);padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+    .alert i{color:var(--warn);margin-top:2px}
+    .alert-title{font-size:13px;font-weight:700;color:#92400e}
+    .alert-msg{font-size:12px;color:#b45309;margin-top:2px;line-height:1.4}
+    .info-card{background:white;border-radius:var(--radius);border:1.5px solid var(--border);padding:18px;box-shadow:var(--shadow)}
+    .info-section{margin-bottom:16px}
+    .info-section:last-child{margin-bottom:0}
+    .info-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+    .info-value{font-size:16px;font-weight:700;word-break:break-word}
+    .info-sub{font-size:12px;color:var(--muted);margin-top:2px}
+    .btn-call{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:50px;background:var(--ok-light);color:var(--ok);border:1.5px solid #6ee7b7;font-size:12px;font-weight:700;text-decoration:none;margin-top:6px}
+    .gps-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:50px;font-size:12px;font-weight:700;transition:all .3s}
+    .gps-pill.searching{background:var(--warn-light);color:var(--warn)}
+    .gps-pill.ok{background:var(--ok-light);color:var(--ok)}
+    .gps-pill.error{background:var(--danger-light);color:var(--danger)}
+    .intentos-badge{display:inline-flex;align-items:center;gap:4px;background:var(--danger-light);color:var(--danger);padding:4px 10px;border-radius:50px;font-size:11px;font-weight:700;border:1px solid #fca5a5}
+    .section-title{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+    .section-title i{color:var(--brand)}
+
+    .photo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .photo-btn{height:110px;border-radius:var(--radius-sm);border:2px dashed var(--border);background:var(--bg);cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:inherit;position:relative;overflow:hidden}
+    .photo-btn:active{transform:scale(.96)}
+    .photo-btn .btn-icon{font-size:22px;color:var(--muted)}
+    .photo-btn .btn-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}
+    .photo-btn.required{border-color:#fca5a5;background:#fff5f5}
+    .photo-btn.required .btn-icon,.photo-btn.required .btn-label{color:var(--danger)}
+    .photo-btn.done{border-color:#6ee7b7;border-style:solid;background:var(--ok-light)}
+    .photo-btn.done .btn-icon,.photo-btn.done .btn-label{color:var(--ok)}
+    .photo-btn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .photo-btn .done-badge{position:absolute;top:6px;right:6px;background:var(--ok);color:white;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+    .photo-btn .size-label{position:absolute;bottom:5px;left:5px;background:rgba(0,0,0,.55);color:white;border-radius:6px;font-size:9px;font-weight:700;padding:2px 6px}
+    .photo-progress{margin-top:10px}
+    .progress-bar{height:5px;background:var(--border);border-radius:4px;overflow:hidden}
+    .progress-fill{height:100%;background:var(--ok);border-radius:4px;transition:width .3s}
+    .progress-label{font-size:12px;color:var(--muted);font-weight:600;margin-top:6px}
+
+    .form-card{background:white;border-radius:var(--radius);border:1.5px solid var(--border);padding:18px;box-shadow:var(--shadow)}
+    .form-group{margin-bottom:14px}
+    .form-group:last-child{margin-bottom:0}
+    .form-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:block}
+    .form-input,.form-textarea{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:15px;color:var(--text);background:#f8fafc;outline:none;transition:all .2s;font-weight:500}
+    .form-input:focus,.form-textarea:focus{border-color:var(--brand-mid);background:white;box-shadow:0 0 0 3px var(--brand-light)}
+    .form-textarea{resize:none;line-height:1.5}
+
+    .bottom-actions{position:fixed;bottom:0;left:0;right:0;background:white;padding:12px 16px 22px;border-top:1px solid var(--border);display:flex;gap:10px;box-shadow:0 -4px 20px rgba(0,0,0,.08);z-index:20}
+    .btn-pending{flex:1;padding:14px;border-radius:var(--radius-sm);border:1.5px solid #fcd34d;background:var(--warn-light);color:var(--warn);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s}
+    .btn-pending:active{transform:scale(.97)}
+    .btn-pending:disabled{opacity:.5}
+    .btn-final{flex:2;padding:14px;border-radius:var(--radius-sm);border:none;background:var(--ok);color:white;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;box-shadow:0 4px 16px rgba(5,150,105,.3)}
+    .btn-final:active{transform:scale(.97)}
+    .btn-final:disabled{opacity:.5;box-shadow:none}
+
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;display:flex;align-items:flex-end;padding:16px}
+    .modal-overlay.hidden{display:none}
+    .modal-card{background:white;border-radius:24px 24px 20px 20px;padding:24px;width:100%;max-width:480px;margin:0 auto;animation:slideUp .3s ease-out}
+    @keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+    .modal-title{font-size:18px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+    .confirm-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+    .confirm-row:last-of-type{border-bottom:none}
+    .confirm-label{color:var(--muted);font-weight:600}
+    .confirm-value{font-weight:700;text-align:right;max-width:60%}
+    .confirm-value.ok{color:var(--ok)}
+    .confirm-value.warn{color:var(--warn)}
+    .modal-btns{display:flex;gap:10px;margin-top:20px}
+    .btn-cancel{flex:1;padding:14px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:white;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--muted)}
+    .btn-confirm{flex:2;padding:14px;border-radius:var(--radius-sm);border:none;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;color:white}
+    .btn-confirm.ok{background:var(--ok)}
+    .btn-confirm.warn{background:var(--warn)}
+
+    .photo-modal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .photo-modal.hidden{display:none}
+    .photo-modal img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:12px}
+    .photo-modal-close{position:absolute;top:20px;right:20px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .photo-modal-label{color:white;font-size:14px;font-weight:700;margin-top:16px;text-transform:uppercase;letter-spacing:1px}
+
+    .spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite}
+    .spinner.dark{border-color:rgba(0,0,0,.15);border-top-color:var(--brand)}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .success-overlay{position:fixed;inset:0;background:rgba(5,150,105,.95);z-index:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+    .success-overlay.hidden{display:none}
+    .success-icon{width:100px;height:100px;border-radius:50%;background:white;display:flex;align-items:center;justify-content:center;font-size:48px;animation:popIn .4s ease-out}
+    @keyframes popIn{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+    .success-title{font-size:24px;font-weight:800;color:white}
+    .success-sub{font-size:15px;color:rgba(255,255,255,.8);font-weight:600}
+
+    .queue-pill{background:#ede9fe;color:#6d28d9;border:1.5px solid #c4b5fd;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px;margin:0 16px 4px}
+    .queue-pill.hidden{display:none}
+
+    @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    .fade-in{animation:fadeUp .25s ease-out}
+  </style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div id="photo-modal" class="photo-modal hidden">
+  <button class="photo-modal-close" onclick="ui.closePhotoModal()"><i class="fas fa-times"></i></button>
+  <img id="photo-modal-img" src="" alt="preview">
+  <div class="photo-modal-label" id="photo-modal-label"></div>
+</div>
+
+<div id="confirm-modal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-title" id="confirm-title"></div>
+    <div id="confirm-body"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="ui.closeConfirm()">Cancelar</button>
+      <button class="btn-confirm" id="confirm-ok-btn">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="success-overlay" class="success-overlay hidden">
+  <div class="success-icon">✅</div>
+  <div class="success-title">¡Visita completada!</div>
+  <div class="success-sub" id="success-sub">Información guardada correctamente</div>
+</div>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen fade-in">
+  <div style="background:linear-gradient(135deg, #0f172a 0%, #1e40af 50%, #16a34a 100%);flex:1;display:flex;align-items:center;justify-content:center;padding:24px">
+    <div class="login-card">
+      <div class="login-logo"><i class="fas fa-landmark"></i></div>
+      <h1 class="login-title">CauDi Móvil</h1>
+      <p class="login-sub">Gestión de Visitas · Caucasia Digital</p>
+      <div class="input-wrap">
+        <i class="fas fa-user"></i>
+        <input type="text" id="login-user" placeholder="Usuario" autocapitalize="none" autocorrect="off">
+      </div>
+      <div class="input-wrap">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="login-pass" placeholder="Contraseña">
+      </div>
+      <button class="btn-primary" id="btn-login" onclick="app.login()">
+        <span>INGRESAR</span><i class="fas fa-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="screen-home" class="screen hidden fade-in">
+  <div class="home-header">
+    <div class="home-top">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar" style="background:#1e40af">JD</div>
+        <div>
+          <div class="user-greeting">Bienvenido,</div>
+          <div class="user-name" id="lbl-user-name">—</div>
+        </div>
+      </div>
+      <div id="online-pill" class="on"><i class="fas fa-circle" style="font-size:7px"></i> EN LÍNEA</div>
+      <button class="btn-logout" onclick="app.abrirEstadisticas()" style="background:#1e40af" title="Mis estadísticas"><i class="fas fa-chart-simple"></i></button>
+      <button class="btn-logout" onclick="app.logout()"><i class="fas fa-power-off"></i></button>
+    </div>
+    <div id="offline-banner" class="offline-banner hidden">
+      <i class="fas fa-wifi-slash"></i> Sin conexión — mostrando visitas guardadas localmente
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-asignadas" onclick="app.switchTab('asignadas')">
+        <i class="fas fa-star"></i> NUEVAS <span class="badge" id="badge-asignadas">0</span>
+      </button>
+      <button class="tab" id="tab-pendientes" onclick="app.switchTab('pendientes')">
+        <i class="fas fa-clock"></i> SEGUIMIENTO <span class="badge" id="badge-pendientes">0</span>
+      </button>
+    </div>
+  </div>
+  <div id="queue-pill" class="queue-pill hidden">
+    <i class="fas fa-cloud-upload-alt"></i>
+    <span id="queue-text">Hay visitas pendientes de sincronizar</span>
+    <button onclick="app.syncOfflineQueue()" style="background:#7c3aed;color:white;border:none;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;margin-left:auto">SUBIR</button>
+  </div>
+  <div id="resumen-urg" class="resumen-urg hidden">
+    <div class="resumen-item roja"><div class="resumen-num" id="res-roja">0</div><div class="resumen-lbl">🔴 Atrasadas</div></div>
+    <div class="resumen-item naranja"><div class="resumen-num" id="res-naranja">0</div><div class="resumen-lbl">🟠 Urgentes</div></div>
+    <div class="resumen-item verde"><div class="resumen-num" id="res-verde">0</div><div class="resumen-lbl">🟢 A tiempo</div></div>
+  </div>
+  <div id="visit-list" class="fade-in">
+    <div class="loading-state">
+      <div class="spinner dark"></div>
+      <span style="font-size:13px;font-weight:600;color:var(--muted)">Cargando visitas...</span>
+    </div>
+  </div>
+</div>
+
+<!-- DETALLE -->
+<div id="screen-detail" class="screen hidden fade-in">
+  <div class="detail-header">
+    <button class="btn-back" onclick="ui.show('screen-home')"><i class="fas fa-chevron-left"></i></button>
+    <div class="detail-rad">
+      <div class="detail-rad-label">Radicado</div>
+      <div class="detail-rad-num" id="det-radicado">—</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-action warn"   onclick="app.logUserRejection()" title="Usuario rechaza"><i class="fas fa-ban"></i></button>
+      <button class="btn-action danger" onclick="app.logNoContact()"     title="No contesta"><i class="fas fa-user-slash"></i></button>
+    </div>
+  </div>
+
+  <div id="detail-body">
+    <div id="alert-pending" class="alert hidden">
+      <i class="fas fa-exclamation-triangle"></i>
+      <div>
+        <div class="alert-title">Visita en Seguimiento</div>
+        <div class="alert-msg" id="alert-pending-msg"></div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-section">
+        <div class="info-label">Solicitante</div>
+        <div class="info-value" id="det-nombre">—</div>
+        <div class="info-sub" id="det-cedula"></div>
+      </div>
+      <div class="info-section">
+        <div class="info-label">Contacto</div>
+        <div class="info-value" id="det-telefono">No registrado</div>
+        <a id="btn-llamar" href="#" class="btn-call hidden"><i class="fas fa-phone-alt"></i> Llamar</a>
+        <div class="info-value" id="det-telefono2" style="margin-top:6px;font-size:14px"></div>
+        <a id="btn-llamar2" href="#" class="btn-call hidden" style="margin-top:4px"><i class="fas fa-phone-alt"></i> Llamar 2</a>
+      </div>
+      <div class="info-section">
+        <div class="info-label">Dirección</div>
+        <div style="display:flex;align-items:flex-start;gap:8px">
+          <i class="fas fa-map-pin" style="color:var(--danger);margin-top:3px;flex-shrink:0"></i>
+          <div class="info-value" id="det-direccion" style="font-size:14px">—</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;flex-wrap:wrap;gap:8px">
+        <div id="gps-status" class="gps-pill searching">
+          <div class="spinner" style="width:12px;height:12px;border-width:2px;border-color:rgba(217,119,6,.3);border-top-color:var(--warn)"></div>
+          Buscando GPS...
+        </div>
+        <div id="lbl-intentos" class="intentos-badge hidden">
+          <i class="fas fa-history"></i> <span id="txt-intentos">0</span>/3 intentos
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title" style="margin-bottom:12px">
+        <i class="fas fa-camera"></i> EVIDENCIAS FOTOGRÁFICAS
+        <span style="font-size:11px;font-weight:600;color:var(--muted);margin-left:auto">Toca para ver · Mantén para retomar</span>
+      </div>
+      <div class="photo-grid">
+        <button id="btn-fachada" class="photo-btn required" onclick="app.tapPhoto('fachada')" oncontextmenu="app.retakePhoto('fachada');return false">
+          <i class="fas fa-home btn-icon"></i><span class="btn-label">FACHADA *</span>
+        </button>
+        <button id="btn-piso" class="photo-btn" onclick="app.tapPhoto('piso')" oncontextmenu="app.retakePhoto('piso');return false">
+          <i class="fas fa-layer-group btn-icon"></i><span class="btn-label">PISO</span>
+        </button>
+        <button id="btn-techo" class="photo-btn" onclick="app.tapPhoto('techo')" oncontextmenu="app.retakePhoto('techo');return false">
+          <i class="fas fa-chevron-up btn-icon"></i><span class="btn-label">TECHO</span>
+        </button>
+        <button id="btn-bano" class="photo-btn" onclick="app.tapPhoto('bano')" oncontextmenu="app.retakePhoto('bano');return false">
+          <i class="fas fa-bath btn-icon"></i><span class="btn-label">BAÑO</span>
+        </button>
+        <button id="btn-cocina" class="photo-btn" onclick="app.tapPhoto('cocina')" oncontextmenu="app.retakePhoto('cocina');return false">
+          <i class="fas fa-utensils btn-icon"></i><span class="btn-label">COCINA</span>
+        </button>
+        <button id="btn-anexo" class="photo-btn" style="border-color:#a5b4fc;background:#eef2ff" onclick="app.tapPhoto('anexo')" oncontextmenu="app.retakePhoto('anexo');return false">
+          <i class="fas fa-file-alt btn-icon" style="color:#6366f1"></i>
+          <span class="btn-label" style="color:#6366f1">ANEXO/DOC</span>
+        </button>
+      </div>
+      <div class="photo-progress">
+        <div class="progress-bar"><div class="progress-fill" id="photo-progress-fill" style="width:0%"></div></div>
+        <div class="progress-label"><span id="photo-count">0</span> de 6 fotos · <span id="photo-size-total">0 KB</span> total</div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="form-group">
+        <label class="form-label"><i class="fas fa-user-check"></i> ¿Quién recibe la visita?</label>
+        <input type="text" id="txt-recibido" class="form-input" placeholder="Nombre completo">
+      </div>
+      <div class="form-group">
+        <label class="form-label"><i class="fas fa-edit"></i> Observaciones</label>
+        <textarea id="txt-observaciones" class="form-textarea" rows="3" placeholder="Ej: Faltan documentos, predio cerrado..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-actions" style="flex-direction:column;gap:8px">
+    <div style="display:flex;gap:10px;width:100%">
+      <button id="btn-submit-pending" class="btn-pending" onclick="app.confirmSubmit(true)">
+        <i class="fas fa-clock"></i> PENDIENTE
+      </button>
+      <button id="btn-submit-final" class="btn-final" onclick="app.confirmSubmit(false)">
+        <i class="fas fa-check-circle"></i> FINALIZAR VISITA
+      </button>
+    </div>
+    <button id="btn-no-contactado" class="btn-pending" style="background:#fee2e2;color:#991b1b;width:100%"
+            onclick="app.marcarNoContactado()">
+      <i class="fas fa-user-slash"></i> NO SE PUDO CONTACTAR
+    </button>
+  </div>
+</div>
+
+<!-- MIS ESTADÍSTICAS -->
+<div id="screen-stats" class="screen hidden fade-in">
+  <div class="stats-header">
+    <button class="btn-back" onclick="ui.show('screen-home')" style="background:rgba(255,255,255,.2);color:#fff;margin-bottom:12px"><i class="fas fa-chevron-left"></i></button>
+    <div class="stats-title"><i class="fas fa-chart-simple"></i> Mis Estadísticas</div>
+    <div class="stats-sub" id="stats-nombre">—</div>
+  </div>
+  <div class="stats-body" id="stats-body">
+    <div class="stats-loading"><div class="spinner"></div><div style="margin-top:10px">Calculando tus estadísticas...</div></div>
+  </div>
+</div>
+
+<script type="module">
+// ══ CONFIGURACIÓN — SUPABASE (v2, antes Firebase) ═══════════
+const SUPABASE_URL = "https://hvmpfvjoxtyaaciyzbel.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HBHsyPZOrsbTLi278H8AYw_Yw41oG2u";
+
+// ── Mini-cliente REST de Supabase ──
+const RAD_COLS = new Set(["numero_radicado","estado","remitente","cedula","direccion",
+  "telefono","telefono2","email","asunto","proceso_destino","responsable",
+  "fecha_radicacion_fisica","fecha_registro_app","fecha_vencimiento","registrado_por",
+  "visita_asignada_a","fecha_asignacion_visita","respondido_por","pdf_entrada","pdf_respuesta"]);
+
+/* ══ ESCRITURA SEGURA (v9.9.35): las escrituras pasan por la función caudi_write del servidor ══ */
+const _PKS = {users:"username", config:"key", radicados:"id", history:"id"};
+function _credGet(){ try{ return JSON.parse(localStorage.getItem("caudi_cred")||"null"); }catch(_){ return null; } }
+function _credSet(u,h){ try{ localStorage.setItem("caudi_cred", JSON.stringify({u:u,h:h})); }catch(_){} }
+function _credClear(){ try{ localStorage.removeItem("caudi_cred"); }catch(_){} }
+async function _rpc(fn, body){
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {method:"POST",
+    headers:{"apikey":SUPABASE_KEY,"Authorization":`Bearer ${SUPABASE_KEY}`,"Content-Type":"application/json"},
+    body: JSON.stringify(body)});
+  const txt = await r.text();
+  if(!r.ok){ let m=txt; try{ m=JSON.parse(txt).message||txt; }catch(_){} throw new Error(m); }
+  return txt ? JSON.parse(txt) : null;
+}
+async function sbWrite(pathQS, opts){
+  const c = _credGet(); if(!c) throw new Error("Sesión expirada: cierre sesión y vuelva a ingresar");
+  const [table, qs=""] = pathQS.split("?");
+  const method = (opts.method||"POST").toUpperCase();
+  const body = opts.body ? JSON.parse(opts.body) : {};
+  const m = /(?:^|&)(?:id|username|key)=eq\.([^&]*)/.exec(qs);
+  let op, id;
+  if(method==="DELETE"){ op="delete"; id = m ? decodeURIComponent(m[1]) : ""; }
+  else if(method==="PATCH"){ op="update"; id = m ? decodeURIComponent(m[1]) : ""; }
+  else { op="upsert"; id = String(body[_PKS[table]] ?? ""); }
+  if(!id) throw new Error("Operación sin identificador");
+  await _rpc("caudi_write", {p_u:c.u, p_p:c.h, p_table:table, p_op:op, p_id:id, p_row:body});
+  return null;
+}
+
+async function sbFetch(pathQS, opts = {}) {
+  if(opts.method && opts.method.toUpperCase()!=="GET") return sbWrite(pathQS, opts);
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${pathQS}`, {
+    ...opts,
+    headers: {
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json",
+      ...(opts.headers || {})
+    }
+  });
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0,200)}`);
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+function filaADoc(f) {
+  const extra = f.extra || {};
+  const d = { ...f, ...extra };
+  delete d.extra;
+  if (d.updated_at) { d._updated_at = d.updated_at; delete d.updated_at; }
+  return d;
+}
+
+async function sha256(s) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function getUserDoc(u) {
+  const filas = await sbFetch(`users?username=eq.${encodeURIComponent(u)}&limit=1`);
+  const row = filas && filas[0];
+  const data = row ? { ...(row.extra || {}), username: row.username, name: row.name,
+                       area: row.area, password: row.password, permisos: row.permisos } : null;
+  return { exists: () => !!data, data: () => data };
+}
+
+async function queryRadicados(username, estado) {
+  const filas = await sbFetch(
+    `radicados?visita_asignada_a=eq.${encodeURIComponent(username)}&estado=eq.${encodeURIComponent(estado)}&order=fecha_asignacion_visita.desc.nullslast`);
+  return (filas || []).map(filaADoc);
+}
+
+const arrayUnion = (...vals) => ({ __arrayUnion: vals });
+
+async function updateRadicado(id, updates) {
+  const cols = {}, extraUpd = {}, arrays = {};
+  for (const [k, v] of Object.entries(updates)) {
+    if (v && v.__arrayUnion) arrays[k] = v.__arrayUnion;
+    else if (k === "fotos_visita" || k === "auditoria") cols[k] = v;
+    else if (RAD_COLS.has(k)) cols[k] = (v === null || v === undefined) ? "" : String(v);
+    else extraUpd[k] = v;
+  }
+  const necesitaLectura = Object.keys(arrays).length || Object.keys(extraUpd).length;
+  if (necesitaLectura) {
+    const filas = await sbFetch(`radicados?id=eq.${encodeURIComponent(id)}&select=extra,auditoria&limit=1`);
+    const cur = (filas && filas[0]) || {};
+    const extra = { ...(cur.extra || {}), ...extraUpd };
+    for (const [k, vals] of Object.entries(arrays)) {
+      if (k === "auditoria") cols.auditoria = [ ...(cur.auditoria || []), ...vals ];
+      else extra[k] = [ ...((cur.extra || {})[k] || []), ...vals ];
+    }
+    cols.extra = extra;
+  }
+  await sbFetch(`radicados?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(cols),
+    headers: { "Prefer": "return=minimal" }
+  });
+}
+
+// ══ WHATSAPP — aviso al ciudadano cuando no se pudo contactar ══
+function abrirWhatsAppNoContacto(telefono, nombre, radicado) {
+  let tel = (telefono || '').toString().replace(/[^0-9]/g, '');
+  if (!tel) {
+    ui.toast('Sin teléfono registrado — avise manualmente.', 'warn', 3500);
+    return;
+  }
+  if (tel.length === 10 && tel.startsWith('3')) tel = '57' + tel;  // Colombia
+  const msg = `Buen día ${nombre || 'ciudadano(a)'}. La Alcaldía de Caucasia intentó realizar la visita ` +
+    `a su predio (radicado ${radicado}) pero NO fue posible contactarlo(a). ` +
+    `Por favor comuníquese al (604) 814-9140 Ext. 118 para reprogramar su visita. Gracias.`;
+  const url = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
+// ══ CLOUDINARY — reemplaza Firebase Storage ════════════════
+const CLOUDINARY_CLOUD_NAME    = "dsv6yewzd";
+const CLOUDINARY_UPLOAD_PRESET = "caudi_unsigned";
+
+/**
+ * Sube una imagen (Blob) a Cloudinary via API REST sin SDK.
+ * Las fotos van como image/upload (acceso público).
+ * Devuelve la URL segura de Cloudinary.
+ */
+async function subirFotoCloudinary(blob, numeroRadicado, tipo) {
+  const b64 = await new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result); // ya viene como data URI
+    reader.readAsDataURL(blob);
+  });
+
+  const publicId = `${tipo}_${Date.now()}`;
+  const carpeta  = `caudi/radicados/visitas/${numeroRadicado}`;
+
+  const formData = new FormData();
+  formData.append("file",          b64);
+  formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+  formData.append("folder",        carpeta);
+  formData.append("public_id",     publicId);
+
+  const resp = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+    { method: "POST", body: formData }
+  );
+
+  if (!resp.ok) {
+    const err = await resp.text();
+    throw new Error(`Cloudinary error ${resp.status}: ${err}`);
+  }
+
+  const data = await resp.json();
+  if (!data.secure_url) throw new Error("Cloudinary no devolvió URL");
+  return data.secure_url;
+}
+// ══════════════════════════════════════════════════════════
+
+// (Supabase no requiere inicialización — el mini-cliente está arriba)
+
+let currentUser  = null;
+let currentVisit = null;
+let photosBuffer = {};
+let currentGPS   = null;
+let currentTab   = 'asignadas';
+let isOnline     = navigator.onLine;
+let offlineQueue = [];
+
+const $ = id => document.getElementById(id);
+
+window.ui = {
+  show: id => {
+    document.querySelectorAll('.screen').forEach(el => el.classList.add('hidden'));
+    const s = $(id);
+    s.classList.remove('hidden');
+    s.classList.remove('fade-in');
+    void s.offsetWidth;
+    s.classList.add('fade-in');
+  },
+  toast: (msg, type = '', duration = 3000) => {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = `show ${type}`;
+    clearTimeout(t._t);
+    t._t = setTimeout(() => { t.className = ''; }, duration);
+  },
+  showConfirm: (title, bodyHtml, onConfirm, confirmClass = 'ok', confirmLabel = 'Confirmar') => {
+    $('confirm-title').innerHTML = title;
+    $('confirm-body').innerHTML  = bodyHtml;
+    const btn = $('confirm-ok-btn');
+    btn.className   = `btn-confirm ${confirmClass}`;
+    btn.textContent = confirmLabel;
+    btn.onclick     = () => { ui.closeConfirm(); onConfirm(); };
+    $('confirm-modal').classList.remove('hidden');
+  },
+  closeConfirm:    () => $('confirm-modal').classList.add('hidden'),
+  closePhotoModal: () => $('photo-modal').classList.add('hidden'),
+  showSuccess: (msg, delay = 2000) => {
+    $('success-sub').textContent = msg;
+    $('success-overlay').classList.remove('hidden');
+    setTimeout(() => { $('success-overlay').classList.add('hidden'); app.initHome(); }, delay);
+  }
+};
+
+function updateOnlineStatus() {
+  isOnline = navigator.onLine;
+  const pill   = $('online-pill');
+  const banner = $('offline-banner');
+  if (isOnline) {
+    pill.className = 'on';
+    pill.innerHTML = '<i class="fas fa-circle" style="font-size:7px"></i> EN LÍNEA';
+    banner.classList.add('hidden');
+    app.syncOfflineQueue();
+  } else {
+    pill.className = 'off';
+    pill.innerHTML = '<i class="fas fa-circle" style="font-size:7px"></i> SIN CONEXIÓN';
+    banner.classList.remove('hidden');
+  }
+}
+window.addEventListener('online',  updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+
+function compressImage(file, maxW = 900, quality = 0.60) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = re => {
+      const img = new Image();
+      img.onload = () => {
+        const scale  = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width  = Math.round(img.width  * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => {
+          resolve({ blob, sizeKB: Math.round(blob.size / 1024), url: URL.createObjectURL(blob) });
+        }, 'image/jpeg', quality);
+      };
+      img.src = re.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function updatePhotoProgress() {
+  const count   = Object.keys(photosBuffer).length;
+  const totalKB = Object.values(photosBuffer).reduce((s, p) => s + (p.sizeKB || 0), 0);
+  $('photo-count').textContent         = count;
+  $('photo-progress-fill').style.width = `${(count/6)*100}%`;
+  $('photo-size-total').textContent    = totalKB < 1000 ? `${totalKB} KB` : `${(totalKB/1024).toFixed(1)} MB`;
+}
+
+function makeAvatar(name) {
+  const words    = (name || '').trim().split(' ').filter(Boolean);
+  const initials = words.length >= 2 ? words[0][0] + words[1][0] : (words[0] || '?')[0];
+  const colors   = ['#1e40af','#059669','#d97706','#7c3aed','#dc2626','#0891b2'];
+  return { initials: initials.toUpperCase(), color: colors[name.charCodeAt(0) % colors.length] };
+}
+
+function saveOfflineQueue()  { try { localStorage.setItem('caucasia_offline_queue', JSON.stringify(offlineQueue)); } catch {} }
+function loadOfflineQueue()  { try { offlineQueue = JSON.parse(localStorage.getItem('caucasia_offline_queue') || '[]'); } catch { offlineQueue = []; } }
+function updateQueueBadge()  {
+  const pill = $('queue-pill');
+  if (offlineQueue.length > 0) {
+    pill.classList.remove('hidden');
+    $('queue-text').textContent = `${offlineQueue.length} visita(s) pendiente(s) de sincronizar`;
+  } else {
+    pill.classList.add('hidden');
+  }
+}
+
+window.app = {
+
+  login: async () => {
+    const u   = $('login-user').value.trim();
+    const p   = $('login-pass').value.trim();
+    const btn = $('btn-login');
+    if (!u || !p) return ui.toast('Ingrese usuario y contraseña.', 'warn');
+    btn.innerHTML = '<div class="spinner"></div>';
+    btn.disabled  = true;
+    try {
+      const _hash = await sha256(p);
+      let row = null;
+      try { row = await _rpc("caudi_login", { p_username: u, p_password: p }); } catch (e2) { if (!/HTTP|credenciales/i.test(e2.message || "")) throw e2; }
+      if (row && row.username) {
+        currentUser = { ...(row.extra || {}), username: row.username, name: row.name, area: row.area, permisos: row.permisos };
+        _credSet(row.username, _hash);
+        localStorage.setItem('caucasia_user_v4', JSON.stringify(currentUser));
+        app.initHome();
+      } else {
+        ui.toast('Credenciales incorrectas.', 'err');
+        btn.innerHTML = '<span>INGRESAR</span><i class="fas fa-arrow-right"></i>';
+        btn.disabled  = false;
+      }
+    } catch (e) {
+      if (!isOnline) {
+        const cached = localStorage.getItem('caucasia_user_v4');
+        if (cached) { currentUser = JSON.parse(cached); if (currentUser.username === u) { app.initHome(); return; } }
+        ui.toast('Sin conexión. No se puede iniciar sesión offline por primera vez.', 'err');
+      } else { ui.toast('Error de conexión.', 'err'); }
+      btn.innerHTML = '<span>INGRESAR</span><i class="fas fa-arrow-right"></i>';
+      btn.disabled  = false;
+    }
+  },
+
+  logout: () => { if (!confirm('¿Cerrar sesión?')) return; localStorage.removeItem('caucasia_user_v4'); _credClear(); location.reload(); },
+
+  abrirEstadisticas: async () => {
+    ui.show('screen-stats');
+    $('stats-nombre').textContent = currentUser.name || currentUser.username;
+    const body = $('stats-body');
+    body.innerHTML = '<div class="stats-loading"><div class="spinner"></div><div style="margin-top:10px">Calculando tus estadísticas...</div></div>';
+    try {
+      const u = currentUser.username;
+      // Traer visitas realizadas (y estados posteriores) + pendientes + asignadas
+      const [realizadas, enElab, pendFirma, resueltos, entregados, asignadas, seguimiento] = await Promise.all([
+        queryRadicados(u, "VISITA_REALIZADA"),
+        queryRadicados(u, "EN_ELABORACION"),
+        queryRadicados(u, "PENDIENTE_FIRMA"),
+        queryRadicados(u, "RESUELTO"),
+        queryRadicados(u, "ENTREGADO"),
+        queryRadicados(u, "EN_VISITA"),
+        queryRadicados(u, "PENDIENTE_DOC"),
+      ]);
+      // Todas las que el visitador YA visitó (realizada o más adelante en el flujo)
+      const hechas = [...realizadas, ...enElab, ...pendFirma, ...resueltos, ...entregados];
+      const pendientes = [...asignadas, ...seguimiento];
+
+      // Contar por período usando fecha_visita_real
+      const ahora = new Date();
+      const hoy0 = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+      const inicioSemana = new Date(hoy0); inicioSemana.setDate(hoy0.getDate() - hoy0.getDay());
+      const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
+      let cHoy = 0, cSemana = 0, cMes = 0;
+      const diasConVisita = new Set();
+      hechas.forEach(v => {
+        const f = v.fecha_visita_real ? new Date(v.fecha_visita_real) : null;
+        if (!f) return;
+        if (f >= hoy0) cHoy++;
+        if (f >= inicioSemana) cSemana++;
+        if (f >= inicioMes) cMes++;
+        diasConVisita.add(f.toISOString().slice(0,10));
+      });
+      const totalHechas = hechas.length;
+      const totalPend = pendientes.length;
+      const promedioDia = diasConVisita.size ? (cMes / diasConVisita.size) : 0;
+      // Tasa de completadas
+      const totalTodo = totalHechas + totalPend;
+      const tasa = totalTodo ? Math.round((totalHechas / totalTodo) * 100) : 0;
+
+      body.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card azul"><div class="stat-num">${cHoy}</div><div class="stat-lbl">📅 Hoy</div></div>
+          <div class="stat-card verde"><div class="stat-num">${cSemana}</div><div class="stat-lbl">📆 Esta semana</div></div>
+          <div class="stat-card naranja"><div class="stat-num">${cMes}</div><div class="stat-lbl">🗓️ Este mes</div></div>
+          <div class="stat-card morado"><div class="stat-num">${totalHechas}</div><div class="stat-lbl">✅ Total realizadas</div></div>
+        </div>
+
+        <div>
+          <div class="stats-section-title">Estado de tus visitas</div>
+          <div class="stat-row">
+            <span class="stat-row-lbl">✅ Completadas</span>
+            <span class="stat-row-val" style="color:#16a34a">${totalHechas}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-row-lbl">⏳ Pendientes por hacer</span>
+            <span class="stat-row-val" style="color:#d97706">${totalPend}</span>
+          </div>
+          <div class="stat-row" style="display:block">
+            <div style="display:flex;justify-content:space-between">
+              <span class="stat-row-lbl">Progreso de completadas</span>
+              <span class="stat-row-val" style="font-size:15px">${tasa}%</span>
+            </div>
+            <div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:${tasa}%;background:linear-gradient(90deg,#1e40af,#16a34a)"></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="stats-section-title">Tu rendimiento</div>
+          <div class="stat-row">
+            <span class="stat-row-lbl">📊 Promedio de visitas por día (este mes)</span>
+            <span class="stat-row-val">${promedioDia.toFixed(1)}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-row-lbl">🗓️ Días con actividad este mes</span>
+            <span class="stat-row-val">${diasConVisita.size}</span>
+          </div>
+        </div>
+
+        <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:8px">
+          Las estadísticas cuentan las visitas que has realizado, según su fecha.
+        </div>`;
+    } catch (e) {
+      body.innerHTML = '<div class="stats-loading">No se pudieron cargar las estadísticas.<br>Revisa tu conexión e intenta de nuevo.</div>';
+    }
+  },
+
+  switchTab: tab => {
+    currentTab = tab;
+    ['asignadas','pendientes'].forEach(t => $(`tab-${t}`).classList.toggle('active', t === tab));
+    app.initHome();
+  },
+
+  initHome: async () => {
+    ui.show('screen-home');
+    const name = currentUser.name || currentUser.username;
+    const av   = makeAvatar(name);
+    $('lbl-user-name').textContent    = name.split(' ')[0];
+    $('user-avatar').textContent      = av.initials;
+    $('user-avatar').style.background = av.color;
+    updateOnlineStatus();
+    loadOfflineQueue();
+    updateQueueBadge();
+
+    const container = $('visit-list');
+    container.innerHTML = '<div class="loading-state"><div class="spinner dark"></div><span style="font-size:13px;font-weight:600;color:var(--muted)">Cargando visitas...</span></div>';
+
+    if (!isOnline) {
+      const cached = JSON.parse(localStorage.getItem('caucasia_visits_cache') || '[]');
+      renderVisits(cached.filter(v => v.visita_asignada_a === currentUser.username &&
+        v.estado === (currentTab === 'asignadas' ? 'EN_VISITA' : 'PENDIENTE_DOC')), true);
+      return;
+    }
+
+    try {
+      const [snapA, snapP] = await Promise.all([
+        queryRadicados(currentUser.username, "EN_VISITA"),
+        queryRadicados(currentUser.username, "PENDIENTE_DOC")
+      ]);
+      $('badge-asignadas').textContent  = snapA.length;
+      $('badge-pendientes').textContent = snapP.length;
+      const visits    = currentTab === 'asignadas' ? snapA : snapP;
+      const allVisits = [...snapA, ...snapP];
+      localStorage.setItem('caucasia_visits_cache', JSON.stringify(allVisits));
+      renderVisits(visits, false);
+    } catch (e) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Error de conexión</div><div class="empty-sub">${e.message}</div></div>`;
+    }
+  },
+
+  openDetail: (id, data) => {
+    currentVisit = { id, ...data };
+    photosBuffer = {};
+    currentGPS   = null;
+    // Restaurar los botones a su estado normal (por si quedaron con spinner/deshabilitados)
+    const _btnP = $('btn-submit-pending'), _btnF = $('btn-submit-final');
+    if (_btnP) { _btnP.disabled = false; _btnP.innerHTML = '<i class="fas fa-clock"></i> PENDIENTE'; }
+    if (_btnF) { _btnF.disabled = false; _btnF.innerHTML = '<i class="fas fa-check-circle"></i> FINALIZAR VISITA'; }
+    $('det-radicado').textContent  = data.numero_radicado || '—';
+    $('det-nombre').textContent    = data.remitente || '—';
+    $('det-direccion').textContent = data.direccion || '—';
+    $('det-cedula').textContent    = data.cedula ? `CC/NIT: ${data.cedula}` : '';
+    $('txt-observaciones').value   = '';
+    $('txt-recibido').value        = data.visita_recibida_por || '';
+    const tel = data.telefono;
+    $('det-telefono').textContent = tel || 'No registrado';
+    const callBtn = $('btn-llamar');
+    if (tel) { callBtn.href = `tel:${tel}`; callBtn.classList.remove('hidden'); } else { callBtn.classList.add('hidden'); }
+    const tel2 = data.telefono2;
+    if (tel2) { $('det-telefono2').textContent = tel2; $('btn-llamar2').href = `tel:${tel2}`; $('btn-llamar2').classList.remove('hidden'); }
+    else { $('det-telefono2').textContent = ''; $('btn-llamar2').classList.add('hidden'); }
+    const n = data.intentos_contacto?.length || 0;
+    if (n) { $('txt-intentos').textContent = n; $('lbl-intentos').classList.remove('hidden'); }
+    else   { $('lbl-intentos').classList.add('hidden'); }
+    if (data.estado === 'PENDIENTE_DOC') {
+      $('alert-pending').classList.remove('hidden');
+      $('alert-pending-msg').textContent = data.notas_visita || 'Revisión pendiente.';
+    } else { $('alert-pending').classList.add('hidden'); }
+    ['fachada','piso','techo','bano','cocina','anexo'].forEach(type => {
+      const btn = $(`btn-${type}`);
+      btn.className = `photo-btn${type === 'fachada' ? ' required' : ''}`;
+      btn.style.cssText = type === 'anexo' ? 'border-color:#a5b4fc;background:#eef2ff' : '';
+    });
+    updatePhotoProgress();
+    const gpsEl = $('gps-status');
+    gpsEl.className = 'gps-pill searching';
+    gpsEl.innerHTML = `<div class="spinner" style="width:12px;height:12px;border-width:2px;border-color:rgba(217,119,6,.3);border-top-color:var(--warn)"></div> Buscando GPS...`;
+    ui.show('screen-detail');
+    $('detail-body').scrollTop = 0;
+    app.startGPS();
+  },
+
+  startGPS: () => {
+    if (!navigator.geolocation) return;
+    let attempts = 0;
+    const tryGPS = () => {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          currentGPS = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy) };
+          const gpsEl = $('gps-status');
+          gpsEl.className = 'gps-pill ok';
+          gpsEl.innerHTML = `<i class="fas fa-check-circle"></i> GPS OK (±${currentGPS.acc}m)`;
+        },
+        () => { if (++attempts < 3) setTimeout(tryGPS, 3000); else { const g = $('gps-status'); g.className = 'gps-pill error'; g.innerHTML = `<i class="fas fa-exclamation-circle"></i> GPS no disponible`; } },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    };
+    tryGPS();
+  },
+
+  tapPhoto: type => {
+    if (photosBuffer[type]) {
+      $('photo-modal-img').src         = photosBuffer[type].url;
+      $('photo-modal-label').textContent = `${type.toUpperCase()} · ${photosBuffer[type].sizeKB} KB`;
+      $('photo-modal').classList.remove('hidden');
+    } else { app.capture(type); }
+  },
+
+  retakePhoto: type => app.capture(type),
+
+  capture: type => {
+    const input    = document.createElement('input');
+    input.type     = 'file';
+    input.accept   = 'image/*';
+    input.capture  = 'environment';
+    input.onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      ui.toast('Comprimiendo imagen...', '', 1500);
+      const result = await compressImage(file, 900, 0.55);
+      photosBuffer[type] = result;
+      updatePhotoProgress();
+      const btn = $(`btn-${type}`);
+      btn.innerHTML = '';
+      btn.className = 'photo-btn done';
+      const img = document.createElement('img');
+      img.src = result.url;
+      btn.appendChild(img);
+      const badge = document.createElement('div');
+      badge.className = 'done-badge';
+      badge.innerHTML = '<i class="fas fa-check"></i>';
+      btn.appendChild(badge);
+      const sizeEl = document.createElement('div');
+      sizeEl.className  = 'size-label';
+      sizeEl.textContent = `${result.sizeKB} KB`;
+      btn.appendChild(sizeEl);
+    };
+    input.click();
+  },
+
+  confirmSubmit: isPartial => {
+    if (!photosBuffer['fachada']) return ui.toast('⚠️ La foto de la FACHADA es obligatoria.', 'warn');
+    const recibidoPor = $('txt-recibido').value.trim();
+    if (!isPartial && !recibidoPor) return ui.toast('⚠️ Indique quién recibe la visita.', 'warn');
+    const obs = $('txt-observaciones').value.trim();
+    if (isPartial && !obs) return ui.toast('⚠️ Para dejar pendiente, escriba una observación.', 'warn');
+    const photoCount = Object.keys(photosBuffer).length;
+    const totalKB    = Object.values(photosBuffer).reduce((s,p) => s+p.sizeKB, 0);
+    const hayGPS     = !!currentGPS;
+    const gpsText    = hayGPS ? `${currentGPS.lat.toFixed(5)}, ${currentGPS.lng.toFixed(5)}` : 'No disponible';
+
+    // Función que muestra la confirmación final
+    const mostrarConfirmacion = () => {
+      const bodyHtml = `
+        <div class="confirm-row"><span class="confirm-label">Radicado</span><span class="confirm-value">${currentVisit.numero_radicado}</span></div>
+        <div class="confirm-row"><span class="confirm-label">Solicitante</span><span class="confirm-value">${currentVisit.remitente || '—'}</span></div>
+        <div class="confirm-row"><span class="confirm-label">Fotos</span><span class="confirm-value ${photoCount >= 1 ? 'ok':'warn'}">${photoCount} foto(s) · ${totalKB} KB</span></div>
+        <div class="confirm-row"><span class="confirm-label">Recibe</span><span class="confirm-value">${recibidoPor || 'Pendiente'}</span></div>
+        <div class="confirm-row"><span class="confirm-label">GPS</span><span class="confirm-value ${hayGPS ? '' : 'warn'}" style="font-size:11px">${gpsText}</span></div>
+        ${obs ? `<div class="confirm-row"><span class="confirm-label">Observación</span><span class="confirm-value" style="font-size:12px">${obs}</span></div>` : ''}`;
+      ui.showConfirm(
+        isPartial ? '<i class="fas fa-clock" style="color:var(--warn)"></i> Dejar en Seguimiento'
+                  : '<i class="fas fa-check-circle" style="color:var(--ok)"></i> Finalizar Visita',
+        bodyHtml, () => app.submitReport(isPartial), isPartial ? 'warn' : 'ok',
+        isPartial ? 'Guardar como pendiente' : 'Sí, finalizar'
+      );
+    };
+
+    // Falla #3: si se va a FINALIZAR sin GPS, advertir primero
+    if (!isPartial && !hayGPS) {
+      ui.showConfirm(
+        '<i class="fas fa-map-marker-alt" style="color:var(--warn)"></i> Sin ubicación GPS',
+        `<div style="font-size:13px;color:#64748b">No se pudo capturar la ubicación GPS de esta visita. 
+         El GPS es la prueba de que estuvo en el predio.<br><br>
+         ¿Desea finalizar de todos modos?</div>`,
+        () => mostrarConfirmacion(), 'warn', 'Finalizar sin GPS'
+      );
+      return;
+    }
+    mostrarConfirmacion();
+  },
+
+  marcarNoContactado: () => {
+    if (!currentVisit) return;
+    const nombre = currentVisit.remitente || 'ciudadano(a)';
+    const radicado = currentVisit.numero_radicado || '';
+    // Contar intentos actuales y calcular el nuevo
+    const intentosPrevios = Array.isArray(currentVisit.intentos_contacto)
+      ? currentVisit.intentos_contacto : [];
+    const numIntento = intentosPrevios.length + 1;
+    const esUltimo = numIntento >= 3;
+    const tel = (currentVisit.telefono || '').toString().trim();
+
+    const avisoFinal = esUltimo
+      ? `<div style="margin-top:10px;font-size:13px;color:#b91c1c;font-weight:700">⚠️ Este es el intento ${numIntento}/3. La visita se marcará como INCOMPLETA y saldrá de su lista de pendientes.</div>`
+      : `<div style="margin-top:10px;font-size:13px;color:#64748b">Se registrará el intento ${numIntento}/3.${tel ? ' Se abrirá WhatsApp para avisar al ciudadano.' : ''}</div>`;
+
+    ui.showConfirm(
+      '<i class="fas fa-user-slash" style="color:#dc2626"></i> No se pudo contactar',
+      `<div class="confirm-row"><span class="confirm-label">Radicado</span><span class="confirm-value">${radicado}</span></div>
+       <div class="confirm-row"><span class="confirm-label">Solicitante</span><span class="confirm-value">${nombre}</span></div>
+       <div class="confirm-row"><span class="confirm-label">Intento</span><span class="confirm-value">${numIntento} de 3</span></div>
+       ${avisoFinal}`,
+      async () => {
+        try {
+          const gps = currentGPS || currentVisit.gps_visita || null;
+          // Registrar el nuevo intento en el historial
+          const nuevoIntento = {
+            fecha: new Date().toISOString(),
+            tecnico: currentUser.name || currentUser.username,
+            gps: gps
+          };
+          const intentosActualizados = [...intentosPrevios, nuevoIntento];
+          await updateRadicado(currentVisit.id, {
+            estado_visita: 'No contactado',
+            // Tras 3 intentos → INCOMPLETO (sale de la lista); si no, sigue EN_VISITA
+            estado: esUltimo ? 'INCOMPLETO' : 'EN_VISITA',
+            gps_visita: gps,
+            fecha_visita_real: new Date().toISOString(),
+            tecnico_responsable: currentUser.name || currentUser.username,
+            intentos_contacto: intentosActualizados,
+            notas_visita: esUltimo
+              ? `NO CONTACTADO tras 3 intentos. Visita marcada como incompleta.`
+              : `NO CONTACTADO (intento ${numIntento}/3): no fue posible realizar la visita.`
+          });
+          ui.toast(esUltimo
+            ? 'Marcada como INCOMPLETA tras 3 intentos.'
+            : `Intento ${numIntento}/3 registrado.`, 'ok', 2500);
+          // Abrir WhatsApp SOLO si hay teléfono registrado
+          if (tel) {
+            abrirWhatsAppNoContacto(tel, nombre, radicado);
+          }
+          setTimeout(() => app.initHome(), 1600);
+        } catch (e) {
+          console.error(e);
+          ui.toast('Error al registrar. Intente de nuevo.', 'err', 3000);
+        }
+      }, 'warn', 'Sí, no se pudo contactar'
+    );
+  },
+
+  submitReport: async isPartial => {
+    const recibidoPor = $('txt-recibido').value.trim();
+    const obs         = $('txt-observaciones').value.trim();
+    const btnP = $('btn-submit-pending'), btnF = $('btn-submit-final');
+    const origP = btnP.innerHTML, origF = btnF.innerHTML;
+    const target = isPartial ? btnP : btnF;
+    target.innerHTML  = '<div class="spinner"></div> Guardando...';
+    btnP.disabled = btnF.disabled = true;
+
+    const reportData = {
+      estado:              isPartial ? 'PENDIENTE_DOC' : 'VISITA_REALIZADA',
+      gps_visita:          currentGPS || currentVisit.gps_visita || null,
+      fecha_visita_real:   new Date().toISOString(),
+      tecnico_responsable: currentUser.name || currentUser.username,
+      notas_visita:        (isPartial ? 'PENDIENTE: ' : '') + obs,
+      visita_recibida_por: recibidoPor || 'Pendiente'
+    };
+
+    // Sin internet → guardar offline
+    if (!isOnline) {
+      offlineQueue.push({
+        id: currentVisit.id,
+        reportData,
+        photos: Object.fromEntries(
+          await Promise.all(Object.entries(photosBuffer).map(async ([type, p]) => {
+            const ab  = await p.blob.arrayBuffer();
+            const b64 = btoa(String.fromCharCode(...new Uint8Array(ab)));
+            return [type, { b64, sizeKB: p.sizeKB, numero_radicado: currentVisit.numero_radicado }];
+          }))
+        )
+      });
+      saveOfflineQueue();
+      ui.toast('Sin conexión — visita guardada para sincronizar más tarde.', 'warn', 4000);
+      setTimeout(() => app.initHome(), 1500);
+      return;
+    }
+
+    try {
+      const uploadedUrls = { ...(currentVisit.fotos_visita || {}) };
+      const types = Object.keys(photosBuffer);
+
+      // ── Subir fotos a Cloudinary (no Firebase Storage) ──
+      for (let i = 0; i < types.length; i++) {
+        const type = types[i];
+        target.innerHTML = `<div class="spinner"></div> Foto ${i+1}/${types.length}...`;
+        const url = await subirFotoCloudinary(
+          photosBuffer[type].blob,
+          currentVisit.numero_radicado,
+          type
+        );
+        uploadedUrls[type] = url;
+        console.log(`Foto ${type} subida a Cloudinary: ${url}`);
+      }
+
+      await updateRadicado(currentVisit.id, {
+        ...reportData, fotos_visita: uploadedUrls
+      });
+
+      // Limpiar caché de visitas para forzar recarga fresca desde Firestore
+      localStorage.removeItem('caucasia_visits_cache');
+
+      if (isPartial) {
+        ui.toast('⏳ Guardado en seguimiento.', 'warn');
+        setTimeout(() => app.initHome(), 1200);
+      } else {
+        ui.showSuccess(`Visita ${currentVisit.numero_radicado} completada`);
+      }
+    } catch (e) {
+      console.error('Error:', e);
+      ui.toast('❌ ' + (e.message || 'Error desconocido'), 'err', 6000);
+      btnP.innerHTML  = origP; btnF.innerHTML = origF;
+      btnP.disabled   = btnF.disabled = false;
+    }
+  },
+
+  syncOfflineQueue: async () => {
+    loadOfflineQueue();
+    if (!offlineQueue.length || !isOnline) return;
+    ui.toast(`Sincronizando ${offlineQueue.length} visita(s)...`, '', 5000);
+    let synced = 0;
+    const remaining = [];
+    for (const item of offlineQueue) {
+      try {
+        const uploadedUrls = {};
+        for (const [type, photoData] of Object.entries(item.photos || {})) {
+          const binary = atob(photoData.b64);
+          const arr    = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+          const blob = new Blob([arr], { type: 'image/jpeg' });
+          // Subir a Cloudinary
+          const url = await subirFotoCloudinary(blob, photoData.numero_radicado, type);
+          uploadedUrls[type] = url;
+        }
+        await updateRadicado(item.id, {
+          ...item.reportData, fotos_visita: uploadedUrls
+        });
+        synced++;
+      } catch { remaining.push(item); }
+    }
+    offlineQueue = remaining;
+    saveOfflineQueue();
+    updateQueueBadge();
+    if (synced > 0) {
+      // Limpiar caché para que home recargue datos frescos
+      localStorage.removeItem('caucasia_visits_cache');
+      ui.toast(`✅ ${synced} visita(s) sincronizada(s).`, 'ok');
+      app.initHome();
+    }
+  },
+
+  logUserRejection: async () => {
+    const reason = prompt('Motivo del rechazo (obligatorio):');
+    if (!reason?.trim()) return;
+    ui.showConfirm(
+      '<i class="fas fa-ban" style="color:var(--warn)"></i> Cancelar visita',
+      `<div class="confirm-row"><span class="confirm-label">Motivo</span><span class="confirm-value">${reason}</span></div>`,
+      async () => {
+        try {
+          await updateRadicado(currentVisit.id, {
+            estado: 'CANCELADO_USUARIO', notas_visita: `CANCELADO. Motivo: ${reason}`,
+            fecha_cierre: new Date().toISOString(), tecnico_responsable: currentUser.name
+          });
+          ui.toast('Caso cancelado.', 'warn');
+          setTimeout(() => app.initHome(), 1000);
+        } catch (e) { ui.toast(e.message, 'err'); }
+      }, 'warn', 'Cancelar visita'
+    );
+  },
+
+  logNoContact: async () => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const attempts = currentVisit.intentos_contacto || [];
+    if (attempts.length && attempts.at(-1).fecha.startsWith(todayStr))
+      return ui.toast('Ya registraste un intento hoy.', 'warn');
+    ui.showConfirm(
+      '<i class="fas fa-user-slash" style="color:var(--danger)"></i> Registrar intento fallido',
+      `<div class="confirm-row"><span class="confirm-label">Intentos</span><span class="confirm-value warn">${attempts.length + 1} de 3</span></div>
+       <div class="confirm-row"><span class="confirm-label">Fecha</span><span class="confirm-value">${todayStr}</span></div>
+       ${attempts.length >= 2 ? '<div style="padding:10px;background:#fee2e2;border-radius:8px;font-size:13px;font-weight:700;color:#991b1b;margin-top:8px">⚠️ Tercer intento — el caso quedará CERRADO automáticamente</div>' : ''}`,
+      async () => {
+        const newAttempt = { fecha: new Date().toISOString(), tecnico: currentUser.username };
+        try {
+          const updates = { intentos_contacto: arrayUnion(newAttempt) };
+          if (attempts.length + 1 >= 3) { updates.estado = 'INCOMPLETO'; updates.notas_visita = 'CERRADO: 3 intentos fallidos.'; }
+          await updateRadicado(currentVisit.id, updates);
+          if (attempts.length + 1 >= 3) {
+            ui.showSuccess('Caso cerrado por 3 intentos fallidos', 2500);
+          } else {
+            ui.toast(`Intento ${attempts.length+1}/3 registrado.`, 'warn');
+            currentVisit.intentos_contacto = [...attempts, newAttempt];
+            $('txt-intentos').textContent = attempts.length + 1;
+            $('lbl-intentos').classList.remove('hidden');
+          }
+        } catch (e) { ui.toast(e.message, 'err'); }
+      }, 'danger', 'Registrar intento'
+    );
+  }
+};
+
+function calcularUrgencia(d) {
+  // Días desde que se asignó la visita
+  const fa = d.fecha_asignacion_visita;
+  if (!fa) return { nivel: 'verde', dias: 0, texto: 'Recién asignada' };
+  const diff = Math.floor((Date.now() - new Date(fa).getTime()) / 86400000);
+  const dias = diff < 0 ? 0 : diff;
+  let nivel, texto;
+  if (dias >= 8)      { nivel = 'roja';    texto = `Asignada hace ${dias} días · ATRASADA`; }
+  else if (dias >= 3) { nivel = 'naranja'; texto = `Asignada hace ${dias} días`; }
+  else                { nivel = 'verde';   texto = dias === 0 ? 'Asignada hoy' : `Asignada hace ${dias} día${dias>1?'s':''}`; }
+  return { nivel, dias, texto };
+}
+
+function renderVisits(visits, fromCache) {
+  const container = $('visit-list');
+  const resumen = $('resumen-urg');
+  container.innerHTML = '';
+  if (!visits.length) {
+    if (resumen) resumen.classList.add('hidden');
+    const msgs = { asignadas: ['No tienes nuevas visitas asignadas','Las visitas nuevas aparecerán aquí'], pendientes: ['Sin visitas en seguimiento','Las visitas con documentos pendientes aparecerán aquí'] };
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">${currentTab === 'asignadas' ? '🏠' : '📋'}</div><div class="empty-title">${msgs[currentTab][0]}</div><div class="empty-sub">${msgs[currentTab][1]}</div></div>`;
+    return;
+  }
+
+  // Calcular urgencia y ORDENAR: más atrasadas primero (mayor cantidad de días arriba)
+  const conUrg = visits.map(d => ({ d, urg: calcularUrgencia(d) }));
+  conUrg.sort((a, b) => b.urg.dias - a.urg.dias);
+
+  // Resumen (solo en la pestaña de asignadas, que son las que se hacen)
+  const cuenta = { roja: 0, naranja: 0, verde: 0 };
+  conUrg.forEach(x => cuenta[x.urg.nivel]++);
+  if (resumen && currentTab === 'asignadas') {
+    $('res-roja').textContent = cuenta.roja;
+    $('res-naranja').textContent = cuenta.naranja;
+    $('res-verde').textContent = cuenta.verde;
+    resumen.classList.remove('hidden');
+  } else if (resumen) {
+    resumen.classList.add('hidden');
+  }
+
+  conUrg.forEach(({ d, urg }) => {
+    const card    = document.createElement('div');
+    card.className = 'visit-card fade-in' + (urg.nivel === 'roja' && currentTab === 'asignadas' ? ' atrasada' : '');
+    card.onclick   = () => app.openDetail(d.id, d);
+    const isPend   = currentTab === 'pendientes';
+    // El color de la barra: por urgencia en asignadas, por estado en pendientes/cache
+    let barCls;
+    if (fromCache) barCls = 'offline';
+    else if (isPend) barCls = 'pend';
+    else barCls = 'urg-' + urg.nivel;
+    const radCls   = fromCache ? 'offline' : (isPend ? 'pend' : 'new');
+    const intentosBadge = d.intentos_contacto?.length ? `<span class="visit-tag red"><i class="fas fa-history"></i> ${d.intentos_contacto.length} intento(s)</span>` : '';
+    const cedTag  = d.cedula ? `<span class="visit-tag">CC: ${d.cedula}</span>` : '';
+    const offTag  = fromCache ? '<span class="visit-tag purple"><i class="fas fa-database"></i> Cache local</span>' : '';
+    // Badge de urgencia (solo en asignadas, no en cache)
+    const emoji = { roja: '🔴', naranja: '🟠', verde: '🟢' }[urg.nivel];
+    const urgBadge = (!fromCache && !isPend) ? `<span class="urg-badge ${urg.nivel}">${emoji} ${urg.texto}</span>` : '';
+    card.innerHTML = `
+      <div class="visit-card-bar ${barCls}"></div>
+      <div class="visit-card-content">
+        <div class="visit-rad ${radCls}">Rad # ${d.numero_radicado}</div>
+        <div class="visit-name">${d.remitente || '—'}</div>
+        <div class="visit-addr"><i class="fas fa-map-marker-alt" style="margin-right:4px;color:var(--danger)"></i>${d.direccion || '—'}</div>
+        <div class="visit-meta">${urgBadge}${cedTag}${intentosBadge}${offTag}</div>
+      </div>
+      <i class="fas fa-chevron-right visit-arrow"></i>`;
+    container.appendChild(card);
+  });
+}
+
+loadOfflineQueue();
+updateOnlineStatus();
+
+window.onload = () => {
+  const saved = localStorage.getItem('caucasia_user_v4');
+  if (saved && !_credGet()) { localStorage.removeItem('caucasia_user_v4'); ui.show('screen-login'); }
+  else if (saved) { try { currentUser = JSON.parse(saved); app.initHome(); } catch { ui.show('screen-login'); } }
+  else { ui.show('screen-login'); }
+};
+
+$('login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') app.login(); });
+</script>
+</body>
+</html>
