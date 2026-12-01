@@ -460,7 +460,36 @@ const RAD_COLS = new Set(["numero_radicado","estado","remitente","cedula","direc
   "fecha_radicacion_fisica","fecha_registro_app","fecha_vencimiento","registrado_por",
   "visita_asignada_a","fecha_asignacion_visita","respondido_por","pdf_entrada","pdf_respuesta"]);
 
+/* ══ ESCRITURA SEGURA (v9.9.35): las escrituras pasan por la función caudi_write del servidor ══ */
+const _PKS = {users:"username", config:"key", radicados:"id", history:"id"};
+function _credGet(){ try{ return JSON.parse(localStorage.getItem("caudi_cred")||"null"); }catch(_){ return null; } }
+function _credSet(u,h){ try{ localStorage.setItem("caudi_cred", JSON.stringify({u:u,h:h})); }catch(_){} }
+function _credClear(){ try{ localStorage.removeItem("caudi_cred"); }catch(_){} }
+async function _rpc(fn, body){
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {method:"POST",
+    headers:{"apikey":SUPABASE_KEY,"Authorization":`Bearer ${SUPABASE_KEY}`,"Content-Type":"application/json"},
+    body: JSON.stringify(body)});
+  const txt = await r.text();
+  if(!r.ok){ let m=txt; try{ m=JSON.parse(txt).message||txt; }catch(_){} throw new Error(m); }
+  return txt ? JSON.parse(txt) : null;
+}
+async function sbWrite(pathQS, opts){
+  const c = _credGet(); if(!c) throw new Error("Sesión expirada: cierre sesión y vuelva a ingresar");
+  const [table, qs=""] = pathQS.split("?");
+  const method = (opts.method||"POST").toUpperCase();
+  const body = opts.body ? JSON.parse(opts.body) : {};
+  const m = /(?:^|&)(?:id|username|key)=eq\.([^&]*)/.exec(qs);
+  let op, id;
+  if(method==="DELETE"){ op="delete"; id = m ? decodeURIComponent(m[1]) : ""; }
+  else if(method==="PATCH"){ op="update"; id = m ? decodeURIComponent(m[1]) : ""; }
+  else { op="upsert"; id = String(body[_PKS[table]] ?? ""); }
+  if(!id) throw new Error("Operación sin identificador");
+  await _rpc("caudi_write", {p_u:c.u, p_p:c.h, p_table:table, p_op:op, p_id:id, p_row:body});
+  return null;
+}
+
 async function sbFetch(pathQS, opts = {}) {
+  if(opts.method && opts.method.toUpperCase()!=="GET") return sbWrite(pathQS, opts);
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${pathQS}`, {
     ...opts,
     headers: {
@@ -708,11 +737,12 @@ window.app = {
     btn.innerHTML = '<div class="spinner"></div>';
     btn.disabled  = true;
     try {
-      const snap = await getUserDoc(u);
-      const _stored = snap.exists() ? (snap.data().password || "") : "";
-      const _hash   = await sha256(p);
-      if (snap.exists() && (_stored === p || _stored === _hash)) {
-        currentUser = { username: u, ...snap.data() };
+      const _hash = await sha256(p);
+      let row = null;
+      try { row = await _rpc("caudi_login", { p_username: u, p_password: p }); } catch (e2) { if (!/HTTP|credenciales/i.test(e2.message || "")) throw e2; }
+      if (row && row.username) {
+        currentUser = { ...(row.extra || {}), username: row.username, name: row.name, area: row.area, permisos: row.permisos };
+        _credSet(row.username, _hash);
         localStorage.setItem('caucasia_user_v4', JSON.stringify(currentUser));
         app.initHome();
       } else {
@@ -731,7 +761,7 @@ window.app = {
     }
   },
 
-  logout: () => { if (!confirm('¿Cerrar sesión?')) return; localStorage.removeItem('caucasia_user_v4'); location.reload(); },
+  logout: () => { if (!confirm('¿Cerrar sesión?')) return; localStorage.removeItem('caucasia_user_v4'); _credClear(); location.reload(); },
 
   abrirEstadisticas: async () => {
     ui.show('screen-stats');
@@ -1301,7 +1331,8 @@ updateOnlineStatus();
 
 window.onload = () => {
   const saved = localStorage.getItem('caucasia_user_v4');
-  if (saved) { try { currentUser = JSON.parse(saved); app.initHome(); } catch { ui.show('screen-login'); } }
+  if (saved && !_credGet()) { localStorage.removeItem('caucasia_user_v4'); ui.show('screen-login'); }
+  else if (saved) { try { currentUser = JSON.parse(saved); app.initHome(); } catch { ui.show('screen-login'); } }
   else { ui.show('screen-login'); }
 };
 
